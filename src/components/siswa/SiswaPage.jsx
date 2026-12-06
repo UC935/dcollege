@@ -8,7 +8,7 @@ import SiswaForm from './SiswaForm';
 import { db, fetchAll } from '@/lib/supabase';
 import { KELAS, TABLE, hasDraft } from '@/lib/constants';
 import { collator, fmtDate, kelasOf, norm, tel } from '@/lib/format';
-import { exportXlsx, downloadTemplate } from '@/lib/excel';
+import { exportXlsx } from '@/lib/excel';
 import { SEKOLAH_JAMBI } from '@/lib/sekolah';
 import { PAGE } from '@/lib/siswa-config';
 import { emptyFilters, fCount, passes } from '@/lib/siswa-filters';
@@ -136,7 +136,6 @@ export default function SiswaPage() {
         </div>
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}><Icon name="refresh" /></button>
-          <button type="button" className="btn ghost" onClick={downloadTemplate}><Icon name="down" />Unduh template</button>
           <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
           <button type="button" className="btn ghost" onClick={() => exportXlsx(rows)}><Icon name="down" />Unduh Excel</button>
           <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah siswa</button>
