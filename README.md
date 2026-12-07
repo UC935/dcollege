@@ -24,7 +24,9 @@ src/app/
   (app)/layout.jsx      sidebar + auth guard untuk semua halaman di dalam grup ini
   (app)/page.jsx        dashboard
   (app)/siswa/page.jsx  halaman siswa
-src/components/         AppShell, Dashboard, Modal, Autocomplete, siswa/*
+  (app)/absensi/page.jsx halaman absensi (data dari tabel attendances)
+  api/attendance/tap/   endpoint untuk ESP32 (RFID)
+src/components/         AppShell, Dashboard, Modal, Autocomplete, siswa/*, absensi/*
 src/lib/
   supabase.js           klien Supabase + fetchAll
   constants.js          TABLE, KELAS, NAV (menu)
@@ -33,6 +35,12 @@ src/lib/
   excel.js              ekspor/impor/template Excel (SheetJS dimuat saat dibutuhkan)
 supabase/               SQL migrasi + keamanan (RLS)
 ```
+
+## Absensi RFID
+1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/attendance-policies.sql` agar admin yang login boleh membaca tabel tsb.
+2. Env tambahan di `.env.local` (server saja): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEVICE_SECRET_KEY`, `TZ_OFFSET_MINUTES`, `MIN_GAP_SECONDS`.
+   Env opsional untuk tampilan: `NEXT_PUBLIC_TZ_OFFSET_MINUTES` (default 420 = WIB, samakan dengan `TZ_OFFSET_MINUTES`).
+3. Buka menu **Absensi**. Halaman memuat ulang otomatis tiap 15 detik saat melihat hari ini.
 
 ## Menambah halaman/menu
 1. Buat `src/app/(app)/jadwal/page.jsx`:

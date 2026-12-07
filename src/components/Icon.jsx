@@ -19,6 +19,8 @@ export const PATHS = {
   filter: '<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
 };
 
 export default function Icon({ name, size = 18 }) {
