@@ -5,9 +5,7 @@ import { createClient } from '@supabase/supabase-js';
    Kunci anon memang publik; yang melindungi data adalah RLS (supabase/security.sql).
    Setelah env var di Vercel terisi, kedua nilai cadangan ini boleh dihapus. */
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zmvnjtxdmgjvvortnejj.supabase.co';
-const KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inptdm5qdHhkbWdqdnZvcnRuZWpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NDM3NDIsImV4cCI6MjEwNDUxOTc0Mn0.C2qA_PTz3_3_DGT_d8IrzsEgSG5NVUlw2rQMj2D2y70';
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inptdm5qdHhkbWdqdnZvcnRuZWpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NDM3NDIsImV4cCI6MjEwNDUxOTc0Mn0.C2qA_PTz3_3_DGT_d8IrzsEgSG5NVUlw2rQMj2D2y70';
 
 export const db = createClient(URL, KEY);
 
