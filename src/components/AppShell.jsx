@@ -15,6 +15,7 @@ export default function AppShell({ children }) {
   const [ready, setReady] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setThemeState] = useState('dark');
+  const [navSearch, setNavSearch] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -33,6 +34,7 @@ export default function AppShell({ children }) {
   }, [router]);
 
   useEffect(() => setThemeState(getTheme()), []);
+  useEffect(() => setNavSearch(window.location.search), [pathname]);
 
   // menu mobile: tutup saat pindah halaman; kelas nav-open dipakai CSS pada <body>
   useEffect(() => setNavOpen(false), [pathname]);
@@ -82,10 +84,33 @@ export default function AppShell({ children }) {
               );
             const on = isActive(n, pathname);
             return (
-              <Link key={n.id} className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
-                <Icon name={n.icon} />
-                {n.label}
-              </Link>
+              <div key={n.id} className="nav-group">
+                <Link className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
+                  <Icon name={n.icon} />
+                  {n.label}
+                </Link>
+                {n.children && (
+                  <div className="nav-sub">
+                    {n.children.map(child => (
+                      <Link
+                        key={child.id}
+                        className={'nav sub' + (
+                          child.href === '/siswa'
+                            ? pathname === '/siswa' ? ' on' : ''
+                            : pathname === '/absensi' && new URLSearchParams(navSearch).get('role') === child.id ? ' on' : ''
+                        )}
+                        href={child.href}
+                        onClick={() => {
+                          setNavSearch(child.href.includes('?') ? child.href.slice(child.href.indexOf('?')) : '');
+                          setNavOpen(false);
+                        }}
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>

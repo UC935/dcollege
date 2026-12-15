@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Icon from '../Icon';
 import { db, fetchAll } from '@/lib/supabase';
 import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
@@ -7,7 +8,7 @@ import { toast } from '@/lib/ui';
 
 const SELECT =
   'id,user_id,shift_id,date,checkin_at,checkin_status,checkout_at,checkout_status,users(id,nama,role,rfid_uid),shifts(id,nama_shift,start_time,end_time)';
-const ROLES = [['all', 'Semua'], ['siswa', 'Siswa'], ['pengajar', 'Pengajar'], ['karyawan', 'Karyawan']];
+const ROLES = [['all', 'Semua'], ['siswa', 'Pelajar'], ['pengajar', 'Pengajar'], ['karyawan', 'Karyawan']];
 const POLL_MS = 15_000; // muat ulang otomatis saat melihat hari ini
 
 const pillIn = s => (s === 'late' ? 'pill warn' : 'pill ok');
@@ -15,6 +16,7 @@ const pillOut = s => (s === 'late' ? 'pill warn' : 'pill ok');
 const lastActivity = r => new Date(r.checkout_at || r.checkin_at || 0).getTime();
 
 export default function AbsensiPage() {
+  const searchParams = useSearchParams();
   const [date, setDate] = useState(''); // diisi setelah mount agar tidak beda dengan hasil server
   const [records, setRecords] = useState([]);
   const [people, setPeople] = useState([]);
@@ -30,6 +32,10 @@ export default function AbsensiPage() {
   const seq = useRef(0);
 
   useEffect(() => setDate(todayStr()), []);
+  useEffect(() => {
+    const roleParam = searchParams.get('role');
+    if (['siswa', 'pengajar', 'karyawan'].includes(roleParam)) setRole(roleParam);
+  }, [searchParams]);
   useEffect(() => {
     const t = setTimeout(() => setQ(qInput), 200);
     return () => clearTimeout(t);

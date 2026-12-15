@@ -1,7 +1,12 @@
 import AbsensiPage from '@/components/absensi/AbsensiPage';
+import { Suspense } from 'react';
 
 export const metadata = { title: 'Absensi' };
 
 export default function Page() {
-  return <AbsensiPage />;
+  return (
+    <Suspense fallback={null}>
+      <AbsensiPage />
+    </Suspense>
+  );
 }

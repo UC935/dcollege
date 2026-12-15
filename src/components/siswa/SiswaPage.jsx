@@ -14,7 +14,7 @@ import { PAGE } from '@/lib/siswa-config';
 import { emptyFilters, fCount, passes } from '@/lib/siswa-filters';
 import { toast } from '@/lib/ui';
 
-const COLS = [['nama_lengkap', 'Siswa'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
+const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 
 export default function SiswaPage() {
   const [all, setAll] = useState([]);
@@ -131,21 +131,21 @@ export default function SiswaPage() {
     <>
       <div className="head">
         <div>
-          <h1>Siswa</h1>
-          <p className="muted">{!loaded ? 'Memuat data…' : rows.length === all.length ? `${all.length} siswa` : `${rows.length} dari ${all.length} siswa`}</p>
+          <h1>Pelajar</h1>
+          <p className="muted">{!loaded ? 'Memuat data…' : rows.length === all.length ? `${all.length} pelajar` : `${rows.length} dari ${all.length} pelajar`}</p>
         </div>
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}><Icon name="refresh" /></button>
           <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
           <button type="button" className="btn ghost" onClick={() => exportXlsx(rows)}><Icon name="down" />Unduh Excel</button>
-          <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah siswa</button>
+          <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah pelajar</button>
         </div>
       </div>
 
       <div className="toolbar">
         <div className="search">
           <Icon name="search" />
-          <input type="search" placeholder="Cari nama, No. Reg, sekolah, orang tua, atau nomor…" aria-label="Cari siswa" value={qInput} onChange={e => setQInput(e.target.value)} />
+          <input type="search" placeholder="Cari nama, No. Reg, sekolah, orang tua, atau nomor…" aria-label="Cari pelajar" value={qInput} onChange={e => setQInput(e.target.value)} />
         </div>
         <button type="button" className="btn ghost" id="fOpen" onClick={() => setFilterOpen(true)}>
           <Icon name="filter" size={16} />Filter{nFilter ? <b>{nFilter}</b> : null}
@@ -195,7 +195,7 @@ export default function SiswaPage() {
               })
             ) : (
               <tr>
-                <td colSpan={6} className="empty">{all.length ? 'Tidak ada siswa yang cocok dengan filter.' : 'Belum ada siswa. Klik “Tambah siswa” untuk memulai.'}</td>
+                <td colSpan={6} className="empty">{all.length ? 'Tidak ada pelajar yang cocok dengan filter.' : 'Belum ada pelajar. Klik “Tambah pelajar” untuk memulai.'}</td>
               </tr>
             )}
           </tbody>

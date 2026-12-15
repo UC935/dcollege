@@ -55,7 +55,7 @@ export function buildPayload(v, plans) {
   const kl = t('tingkat_kelas');
   const pl = cleanPlans(plans);
   const pr = t('pilihan_program_bimbel');
-  const ps = parsePhone(v.nomor_ponsel, 'Nomor ponsel siswa');
+  const ps = parsePhone(v.nomor_ponsel, 'Nomor ponsel pelajar');
   return {
     ...Object.fromEntries(TEXT.map(n => [n, t(n)])),
     nomor_ponsel: ps ? +ps : null,

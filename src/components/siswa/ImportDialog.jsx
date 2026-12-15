@@ -16,7 +16,7 @@ const Head = ({ t, onClose, disabled }) => (
 );
 
 /* Impor dari Excel/CSV: pilih file → pratinjau → impor.
-   `all` = daftar siswa saat ini (dipakai mencocokkan No. Registrasi). onDone() memuat ulang daftar. */
+   `all` = daftar pelajar saat ini (dipakai mencocokkan No. Registrasi). onDone() memuat ulang daftar. */
 export default function ImportDialog({ all, onClose, onDone }) {
   const fileRef = useRef(null);
   const parsed = useRef(null);
@@ -61,7 +61,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
     setDone(0);
     try {
       for (let i = 0; i < ins.length; i += 100) {
-        // siswa baru: 100 baris per permintaan
+        // pelajar baru: 100 baris per permintaan
         const batch = ins.slice(i, i + 100).map(({ rec, fees }) => ({ ...blankStudent(), ...rec, rincian_biaya: mergeFees(fees), tanggal_pendaftaran: rec.tanggal_pendaftaran || now }));
         const { error } = await db.from(TABLE).insert(batch);
         if (error) throw error;
@@ -70,7 +70,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
         setDone(n);
       }
       for (let i = 0; i < upd.length; i += 10) {
-        // siswa lama: hanya kolom yang terisi di file
+        // pelajar lama: hanya kolom yang terisi di file
         await Promise.all(
           upd.slice(i, i + 10).map(async ({ rec, fees, existing }) => {
             const body = { ...rec };
@@ -84,7 +84,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
         );
       }
       onClose();
-      toast(`Impor selesai: ${ins.length} siswa baru, ${upd.length} diperbarui`);
+      toast(`Impor selesai: ${ins.length} pelajar baru, ${upd.length} diperbarui`);
       await onDone();
     } catch (err) {
       setBusy(false);
@@ -104,7 +104,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
         <Head t="Impor dari Excel" onClose={onClose} />
         <div className="ib">
           <p>Pilih file <b>.xlsx</b>, <b>.xls</b>, atau <b>.csv</b>. Baris pertama berisi judul kolom; hanya <b>Nama lengkap</b> yang wajib diisi.</p>
-          <p>Siswa dengan <b>No. Registrasi</b> yang sudah ada akan <b>diperbarui</b> (hanya kolom yang terisi; kolom kosong tidak menghapus data). Selain itu ditambahkan sebagai siswa baru.</p>
+          <p>Pelajar dengan <b>No. Registrasi</b> yang sudah ada akan <b>diperbarui</b> (hanya kolom yang terisi; kolom kosong tidak menghapus data). Selain itu ditambahkan sebagai pelajar baru.</p>
           <p className="muted">Rencana tes tidak ikut diimpor. File hasil “Unduh Excel” bisa langsung diimpor kembali.</p>
         </div>
         <footer className="if">
@@ -146,7 +146,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
             </div>
           )}
           {items.length > 6 && <small>…dan {items.length - 6} baris lainnya</small>}
-          {noReg > 0 && <small>{noReg} baris tanpa No. Registrasi selalu ditambahkan sebagai siswa baru.</small>}
+          {noReg > 0 && <small>{noReg} baris tanpa No. Registrasi selalu ditambahkan sebagai pelajar baru.</small>}
           {ignored.length > 0 && <small>Kolom diabaikan: {ignored.join(', ')}</small>}
           {warns.length > 0 && (
             <ul className="warn">
@@ -158,7 +158,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
         <footer className="if">
           <button type="button" className="btn ghost" onClick={pick} disabled={busy}>Ganti file</button>
           <button type="button" className="btn" onClick={run} disabled={busy || !items.length}>
-            {busy ? `Mengimpor ${done}/${items.length}…` : retry ? `Coba lagi (${items.length} siswa)` : `Impor ${items.length} siswa`}
+            {busy ? `Mengimpor ${done}/${items.length}…` : retry ? `Coba lagi (${items.length} pelajar)` : `Impor ${items.length} pelajar`}
           </button>
         </footer>
       </>
@@ -166,7 +166,7 @@ export default function ImportDialog({ all, onClose, onDone }) {
   }
 
   return (
-    <Modal className="dlg idlg" label="Impor siswa dari Excel" backdrop locked={busy} onClose={onClose}>
+    <Modal className="dlg idlg" label="Impor pelajar dari Excel" backdrop locked={busy} onClose={onClose}>
       {body}
       {input}
     </Modal>

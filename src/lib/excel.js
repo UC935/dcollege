@@ -1,4 +1,4 @@
-/* Ekspor & impor Excel halaman Siswa (port dari siswa-excel.js).
+/* Ekspor & impor Excel halaman Pelajar (port dari siswa-excel.js).
    Pustaka SheetJS dimuat HANYA saat dibutuhkan (Unduh, Impor, Template) lewat import() dinamis,
    sehingga tidak membebani bundel halaman lain. */
 import { KELAS } from './constants';
@@ -41,8 +41,8 @@ export async function exportXlsx(rows) {
   const sheet = XLSX.utils.json_to_sheet(data);
   const book = XLSX.utils.book_new();
   sheet['!cols'] = Object.keys(data[0]).map(() => ({ wch: 20 }));
-  XLSX.utils.book_append_sheet(book, sheet, 'Data Siswa');
-  XLSX.writeFile(book, `data-siswa-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.utils.book_append_sheet(book, sheet, 'Data Pelajar');
+  XLSX.writeFile(book, `data-pelajar-${new Date().toISOString().slice(0, 10)}.xlsx`);
   toast(`${data.length} data diunduh`);
 }
 
@@ -53,7 +53,7 @@ export async function downloadTemplate() {
   const data = XLSX.utils.aoa_to_sheet([heads]);
   const help = XLSX.utils.aoa_to_sheet([
     ['Petunjuk impor'],
-    ['Isi data di sheet "Data Siswa" mulai baris 2. Hanya "Nama lengkap" yang wajib.'],
+    ['Isi data di sheet "Data Pelajar" mulai baris 2. Hanya "Nama lengkap" yang wajib.'],
     ['No. registrasi yang sudah ada di sistem → datanya diperbarui (kolom kosong tidak menghapus data).'],
     [`Tingkat kelas: ${KELAS.join(', ')}`],
     ['Jenis kelamin: Laki-laki / Perempuan. Sudah mendapatkan fasilitas: Ya / Tidak.'],
@@ -64,9 +64,9 @@ export async function downloadTemplate() {
   const book = XLSX.utils.book_new();
   data['!cols'] = heads.map(() => ({ wch: 20 }));
   help['!cols'] = [{ wch: 110 }];
-  XLSX.utils.book_append_sheet(book, data, 'Data Siswa');
+  XLSX.utils.book_append_sheet(book, data, 'Data Pelajar');
   XLSX.utils.book_append_sheet(book, help, 'Petunjuk');
-  XLSX.writeFile(book, 'template-impor-siswa.xlsx');
+  XLSX.writeFile(book, 'template-impor-pelajar.xlsx');
 }
 
 /* ---------- Impor ---------- */
@@ -184,7 +184,7 @@ function importRow(XLSX, r) {
     if (d && !d.startsWith('0')) d = '0' + d; // angka di Excel kehilangan 0 di depan
     /^08\d{8,11}$/.test(d) ? (rec[k] = k === 'nomor_ponsel' ? +d : d) : w.push(`${label} "${raw}" tidak valid — dikosongkan`);
   };
-  phone('nomor_ponsel', 'Ponsel siswa');
+  phone('nomor_ponsel', 'Ponsel pelajar');
   phone('nomor_ponsel_ayah', 'Ponsel ayah');
   phone('nomor_ponsel_ibu', 'Ponsel ibu');
   if (s('instagram')) {

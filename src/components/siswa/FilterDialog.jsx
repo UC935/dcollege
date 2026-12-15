@@ -46,7 +46,7 @@ export default function FilterDialog({ filters, setFilters, all, count, onClose 
     });
 
   return (
-    <Modal className="dlg fdlg" label="Filter siswa" backdrop onClose={onClose}>
+    <Modal className="dlg fdlg" label="Filter pelajar" backdrop onClose={onClose}>
       <header className="fh">
         <h2>Filter</h2>
         <button type="button" className="icon-btn" aria-label="Tutup" onClick={onClose}><Icon name="x" /></button>
@@ -68,7 +68,7 @@ export default function FilterDialog({ filters, setFilters, all, count, onClose 
       </div>
       <footer className="ff">
         <button type="button" className="btn ghost" onClick={() => setFilters(emptyFilters())}>Hapus semua filter</button>
-        <button type="button" className="btn" onClick={onClose}>Selesai · {count} siswa</button>
+        <button type="button" className="btn" onClick={onClose}>Selesai · {count} pelajar</button>
       </footer>
     </Modal>
   );

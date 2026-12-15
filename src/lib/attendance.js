@@ -5,7 +5,7 @@ import { toast } from './ui';
 
 export const TZ_OFFSET = Number(process.env.NEXT_PUBLIC_TZ_OFFSET_MINUTES ?? 420);
 
-export const ROLE_LABEL = { siswa: 'Siswa', pengajar: 'Pengajar', karyawan: 'Karyawan' };
+export const ROLE_LABEL = { siswa: 'Pelajar', pengajar: 'Pengajar', karyawan: 'Karyawan' };
 export const IN_LABEL = { ontime: 'Tepat waktu', late: 'Terlambat' };
 export const OUT_LABEL = { ontime: 'Tepat waktu', late: 'Lewat batas' };
 

@@ -3,7 +3,7 @@
 
 export const TABLE = 'FORMULIR PENDAFTARAN SISWA';
 export const KELAS = ['5 SD', '6 SD', '7 SMP', '8 SMP', '9 SMP', '10 SMA', '11 SMA', '12 SMA', 'ALUMNI'];
-export const DRAFT_KEY = 'dcollege:draft:siswa'; // draf form "Tambah siswa" (localStorage)
+export const DRAFT_KEY = 'dcollege:draft:siswa'; // draf form "Tambah pelajar" (localStorage)
 
 export const hasDraft = () => {
   try {
@@ -16,10 +16,26 @@ export const hasDraft = () => {
 /* icon = nama ikon di components/Icon.jsx. Tanpa href = tampil sebagai "Segera". */
 export const NAV = [
   { id: 'dashboard', label: 'Dashboard', href: '/', icon: 'grid' },
-  { id: 'siswa', label: 'Siswa', href: '/siswa', icon: 'users', desc: 'Data pendaftaran, orang tua, program, dan biaya.' },
+  {
+    id: 'data',
+    label: 'Data',
+    href: '/siswa',
+    icon: 'users',
+    desc: 'Kelola data pelajar, pengajar, dan karyawan.',
+    children: [
+      { id: 'pelajar', label: 'Pelajar', href: '/siswa' },
+      { id: 'pengajar', label: 'Pengajar', href: '/absensi?role=pengajar' },
+      { id: 'karyawan', label: 'Karyawan', href: '/absensi?role=karyawan' },
+    ],
+  },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },
-  { id: 'absensi', label: 'Absensi', href: '/absensi', icon: 'check', desc: 'Kehadiran siswa, pengajar, dan karyawan via kartu RFID.' },
+  { id: 'absensi', label: 'Absensi', href: '/absensi', icon: 'check', desc: 'Kehadiran pelajar, pengajar, dan karyawan via kartu RFID.' },
 ];
 
 export const isActive = (n, pathname) =>
-  !!n.href && (n.href === '/' ? pathname === '/' : pathname === n.href || pathname.startsWith(n.href + '/'));
+  !!n.href && (
+    n.href === '/'
+      ? pathname === '/'
+      : pathname === n.href.split('?')[0] ||
+        pathname.startsWith(n.href.split('?')[0] + '/')
+  );

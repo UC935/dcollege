@@ -56,12 +56,12 @@ export default function SiswaDetail({ s, onClose, onEdit, onDeleted }) {
     if (!(await ask(`Hapus data ${s.nama_lengkap}? Data diarsipkan dan masih bisa dipulihkan oleh admin database.`))) return;
     const { error } = await db.from(TABLE).update({ deleted_at: new Date().toISOString() }).eq('id', s.id);
     if (error) return toast(error.message, 'err');
-    toast('Siswa dihapus');
+    toast('Pelajar dihapus');
     onDeleted();
   }
 
   return (
-    <Modal className="drawer" label="Detail siswa" onClose={onClose}>
+    <Modal className="drawer" label="Detail pelajar" onClose={onClose}>
       <div className="df">
         <header className="dh">
           <div className="vh">
@@ -74,7 +74,7 @@ export default function SiswaDetail({ s, onClose, onEdit, onDeleted }) {
           <button type="button" className="icon-btn" aria-label="Tutup" onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="db">
-          <Sect t="Data siswa">
+          <Sect t="Data pelajar">
             <dl className="kv">
               <Item l="Nama lengkap" v={s.nama_lengkap} />
               <Item l="Nama panggilan" v={s.nama_panggilan} />

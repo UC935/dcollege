@@ -23,7 +23,7 @@ src/app/
   login/page.jsx        halaman masuk
   (app)/layout.jsx      sidebar + auth guard untuk semua halaman di dalam grup ini
   (app)/page.jsx        dashboard
-  (app)/siswa/page.jsx  halaman siswa
+  (app)/siswa/page.jsx  halaman pelajar
   (app)/absensi/page.jsx halaman absensi (data dari tabel attendances)
   api/attendance/tap/   endpoint untuk ESP32 (RFID)
 src/components/         AppShell, Dashboard, Modal, Autocomplete, siswa/*, absensi/*

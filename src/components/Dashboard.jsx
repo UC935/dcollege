@@ -101,7 +101,7 @@ export default function Dashboard() {
     const byDate = (a, b) => new Date(b.tanggal_pendaftaran || 0) - new Date(a.tanggal_pendaftaran || 0) || b.id - a.id; // tanggal daftar terbaru dulu
     return {
       stats: [
-        ['Total siswa', data.length, 'terdaftar'],
+        ['Total pelajar', data.length, 'terdaftar'],
         ['Pendaftar bulan ini', thisM, `${diff >= 0 ? '+' : ''}${diff} dari bulan lalu`],
         ['Total biaya', rupiah(data.reduce((a, s) => a + (s.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
         ['Tanpa kontak', data.filter(s => !s.nomor_ponsel && !s.nomor_ponsel_ayah && !s.nomor_ponsel_ibu).length, 'belum ada nomor ponsel'],
@@ -133,7 +133,7 @@ export default function Dashboard() {
           <p className="muted">{today}</p>
         </div>
         <Link className="btn" href="/siswa?new=1" data-draft={draft ? '' : undefined}>
-          <Icon name="plus" />Tambah siswa
+          <Icon name="plus" />Tambah pelajar
         </Link>
       </div>
 
@@ -144,7 +144,7 @@ export default function Dashboard() {
               <span className="ic"><Icon name={n.icon} size={20} /></span>
               <b>{n.label}</b>
               <p>{n.desc || ''}</p>
-              <span>{n.href ? (n.id === 'siswa' && data ? `${data.length} siswa` : '') : 'Segera hadir'}</span>
+              <span>{n.href ? (n.id === 'data' && data ? `${data.length} pelajar` : '') : 'Segera hadir'}</span>
             </>
           );
           return n.href ? (
@@ -214,11 +214,11 @@ export default function Dashboard() {
         </div>
 
         <div className="card">
-          <h2>Siswa per tingkat kelas</h2>
+          <h2>Pelajar per tingkat kelas</h2>
           <div>{d && <HBars rows={d.kelasRows} />}</div>
         </div>
         <div className="card">
-          <h2>Siswa per program</h2>
+          <h2>Pelajar per program</h2>
           <div>{d && <HBars rows={d.progRows} />}</div>
         </div>
       </section>

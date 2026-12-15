@@ -11,7 +11,7 @@ import { FEES, OPT, TEST } from '@/lib/siswa-config';
 import { allowedTests, buildPayload, cleanPlans, emptyPlan, insta, plansOf, programList, schemaHint } from '@/lib/siswa-helpers';
 import { toast } from '@/lib/ui';
 
-const TABS = [['siswa', 'Siswa'], ['ortu', 'Orang tua'], ['program', 'Program & biaya'], ['kelas', 'Kelas & fasilitas']];
+const TABS = [['siswa', 'Pelajar'], ['ortu', 'Orang tua'], ['program', 'Program & biaya'], ['kelas', 'Kelas & fasilitas']];
 const PHONES = ['nomor_ponsel', 'nomor_ponsel_ayah', 'nomor_ponsel_ibu'];
 
 const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -124,7 +124,7 @@ function MoneyInput({ value, onChange, ...rest }) {
   );
 }
 
-/* student = null → "Tambah siswa" (dengan draf otomatis); student = objek → "Edit siswa" */
+/* student = null → "Tambah pelajar" (dengan draf otomatis); student = objek → "Edit pelajar" */
 export default function SiswaForm({ student, schools, kelasNames, onClose, onSaved, onDraftChange }) {
   const isNew = !student;
   const id = student?.id ?? null;
@@ -146,7 +146,7 @@ export default function SiswaForm({ student, schools, kelasNames, onClose, onSav
     if (isNew) nameRef.current?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* Draf: form "Tambah siswa" tersimpan otomatis di localStorage pada setiap perubahan, jadi tetap ada
+  /* Draf: form "Tambah pelajar" tersimpan otomatis di localStorage pada setiap perubahan, jadi tetap ada
      setelah drawer ditutup, halaman dimuat ulang, atau pindah halaman. Hanya "Batal" (atau simpan berhasil) yang menghapusnya. */
   useEffect(() => {
     if (!isNew) return;
@@ -201,7 +201,7 @@ export default function SiswaForm({ student, schools, kelasNames, onClose, onSav
       const { error } = await (id != null ? db.from(TABLE).update(p).eq('id', id) : db.from(TABLE).insert(p));
       if (error) throw error;
       if (isNew) clearDraft();
-      toast(id != null ? 'Perubahan disimpan' : 'Siswa ditambahkan');
+      toast(id != null ? 'Perubahan disimpan' : 'Pelajar ditambahkan');
       await onSaved(id);
     } catch (err) {
       toast(schemaHint(err), 'err');
@@ -268,7 +268,7 @@ export default function SiswaForm({ student, schools, kelasNames, onClose, onSav
         }}
       >
         <header className="dh">
-          <h2>{isNew ? 'Tambah siswa' : 'Edit siswa'}</h2>
+          <h2>{isNew ? 'Tambah pelajar' : 'Edit pelajar'}</h2>
           <button type="button" className="icon-btn" aria-label="Tutup" onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="tabs">
