@@ -30,7 +30,8 @@ export async function POST(req) {
     if (!process.env.DEVICE_SECRET_KEY || device_key !== process.env.DEVICE_SECRET_KEY) {
       return reject(401, "Unauthorized");
     }
-    if (!rfid_uid) return reject(400, "rfid_uid required");
+    const uid = String(rfid_uid || "").trim().replace(/[\s:-]/g, "").toUpperCase();
+    if (!/^(?:[0-9A-F]{2}){2,16}$/.test(uid)) return reject(400, "rfid_uid invalid");
 
     // 3. Supabase client (service role -> bypass RLS)
     const supabase = createClient(
@@ -43,11 +44,38 @@ export async function POST(req) {
     const { data: user, error: userErr } = await supabase
       .from("users")
       .select("id, nama, active")
-      .eq("rfid_uid", String(rfid_uid).toUpperCase())
+      .ilike("rfid_uid", uid)
       .maybeSingle();
 
     if (userErr) throw userErr;
-    if (!user || !user.active) return reject(200, "User not found / inactive");
+    if (!user) {
+      const { data: session, error: sessionErr } = await supabase
+        .from("rfid_enrollment_sessions")
+        .select("id")
+        .eq("status", "pending")
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
+      if (sessionErr) throw sessionErr;
+      if (session) {
+        const { data: captured, error: captureErr } = await supabase
+          .from("rfid_enrollment_sessions")
+          .update({ status: "scanned", scanned_uid: uid })
+          .eq("id", session.id)
+          .eq("status", "pending")
+          .gt("expires_at", new Date().toISOString())
+          .select("id")
+          .maybeSingle();
+        if (captureErr) throw captureErr;
+        if (captured) {
+          return reply({
+            buzzer: "short_beep",
+            message: "UID terbaca. Selesaikan pendaftaran di halaman admin.",
+          });
+        }
+      }
+      return reject(200, "User not found / inactive");
+    }
+    if (!user.active) return reject(200, "User not found / inactive");
 
     // Waktu tap (fallback ke waktu server jika tapped_at tidak valid)
     let tapped = tapped_at ? new Date(tapped_at) : new Date();

@@ -5,6 +5,22 @@ import Modal from '../Modal';
 import { db, fetchAll } from '@/lib/supabase';
 import { ask, toast } from '@/lib/ui';
 
+const SUBJECTS = [
+  'Matematika',
+  'Bahasa Indonesia',
+  'Bahasa Inggris',
+  'Fisika',
+  'Kimia',
+  'Biologi',
+  'Ekonomi',
+  'Geografi',
+  'Sejarah',
+  'Sosiologi',
+  'PPKn',
+  'Informatika',
+  'Persiapan UTBK',
+];
+
 export default function PeoplePage({ role, title }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -17,7 +33,16 @@ export default function PeoplePage({ role, title }) {
   const load = useCallback(async () => {
     setRefreshing(true);
     const { data, error } = await fetchAll(() =>
-      db.from('users').select('id,nama,role,rfid_uid,active').eq('role', role).order('nama').order('id'),
+      db
+        .from('users')
+        .select(
+          role === 'pengajar'
+            ? 'id,nama,role,kode_pengajar,nomor_ponsel,alamat,mata_pelajaran,active'
+            : 'id,nama,role,nomor_ponsel,alamat,posisi,active',
+        )
+        .eq('role', role)
+        .order('nama')
+        .order('id'),
     );
     setRefreshing(false);
     if (error) {
@@ -40,19 +65,38 @@ export default function PeoplePage({ role, title }) {
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return people.filter(p =>
-      !needle || `${p.nama || ''} ${p.rfid_uid || ''}`.toLowerCase().includes(needle),
-    );
+    return people.filter(p => {
+      const searchable = [
+        p.nama,
+        p.kode_pengajar,
+        p.nomor_ponsel,
+        p.alamat,
+        p.posisi,
+        ...(p.mata_pelajaran || []),
+      ];
+      return !needle || searchable.join(' ').toLowerCase().includes(needle);
+    });
   }, [people, q]);
 
   async function submit(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const nama = String(form.get('nama') || '').trim();
-    const rfid_uid = String(form.get('rfid_uid') || '').trim().toUpperCase();
     if (!nama) return toast('Nama wajib diisi', 'err');
+    const payload = {
+      nama,
+      role,
+      active: editing?.id ? editing.active : true,
+      nomor_ponsel: String(form.get('nomor_ponsel') || '').trim() || null,
+      alamat: String(form.get('alamat') || '').trim() || null,
+      ...(role === 'pengajar'
+        ? {
+            kode_pengajar: String(form.get('kode_pengajar') || '').trim() || null,
+            mata_pelajaran: form.getAll('mata_pelajaran').map(String),
+          }
+        : { posisi: String(form.get('posisi') || '').trim() || null }),
+    };
     setSaving(true);
-    const payload = { nama, rfid_uid: rfid_uid || null, role, active: true };
     const { error } = editing?.id
       ? await db.from('users').update(payload).eq('id', editing.id)
       : await db.from('users').insert(payload);
@@ -97,7 +141,7 @@ export default function PeoplePage({ role, title }) {
           <Icon name="search" />
           <input
             type="search"
-            placeholder="Cari nama atau UID kartu…"
+            placeholder={role === 'pengajar' ? 'Cari nama, kode, ponsel, atau mata pelajaran…' : 'Cari nama, ponsel, alamat, atau posisi…'}
             aria-label={`Cari ${title.toLowerCase()}`}
             value={qInput}
             onChange={e => setQInput(e.target.value)}
@@ -108,18 +152,29 @@ export default function PeoplePage({ role, title }) {
       <div className="card tbl-wrap">
         <table className="tbl">
           <thead>
-            <tr><th>Nama</th><th>UID Kartu</th><th>Status</th><th></th></tr>
+            <tr>
+              <th>Nama Lengkap</th>
+              {role === 'pengajar' && <th>Kode Pengajar</th>}
+              <th>No. Ponsel</th>
+              <th>Alamat</th>
+              <th>{role === 'pengajar' ? 'Mata Pelajaran yang Diajar' : 'Posisi'}</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={4} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={role === 'pengajar' ? 7 : 6} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
             ) : status === 'loading' ? (
-              <tr><td colSpan={4} className="empty">Memuat data…</td></tr>
+              <tr><td colSpan={role === 'pengajar' ? 7 : 6} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.map(person => (
                 <tr key={person.id}>
                   <td className="c-name"><b>{person.nama || '-'}</b></td>
-                  <td className="c-nk">{person.rfid_uid || '-'}</td>
+                  {role === 'pengajar' && <td className="c-nk">{person.kode_pengajar || '-'}</td>}
+                  <td className="c-nk">{person.nomor_ponsel || '-'}</td>
+                  <td>{person.alamat || '-'}</td>
+                  <td>{role === 'pengajar' ? (person.mata_pelajaran || []).join(', ') || '-' : person.posisi || '-'}</td>
                   <td className="c-kelas">
                     <span className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Tidak aktif'}</span>
                   </td>
@@ -137,7 +192,7 @@ export default function PeoplePage({ role, title }) {
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="empty">
+                <td colSpan={role === 'pengajar' ? 7 : 6} className="empty">
                   {people.length ? `Tidak ada ${title.toLowerCase()} yang cocok.` : `Belum ada ${title.toLowerCase()}. Klik “Tambah ${title.toLowerCase()}” untuk memulai.`}
                 </td>
               </tr>
@@ -161,18 +216,34 @@ export default function PeoplePage({ role, title }) {
                   Nama lengkap
                   <input name="nama" defaultValue={editing.nama || ''} required disabled={saving} autoFocus />
                 </label>
+                {role === 'pengajar' && (
+                  <label>
+                    Kode pengajar
+                    <input name="kode_pengajar" defaultValue={editing.kode_pengajar || ''} disabled={saving} />
+                  </label>
+                )}
                 <label>
-                  UID kartu
-                  <input
-                    name="rfid_uid"
-                    defaultValue={editing.rfid_uid || ''}
-                    placeholder="Contoh: A1B2C3D4"
-                    disabled={saving}
-                    onBlur={e => {
-                      e.target.value = e.target.value.trim().toUpperCase();
-                    }}
-                  />
+                  No. ponsel
+                  <input name="nomor_ponsel" type="tel" defaultValue={editing.nomor_ponsel || ''} placeholder="08xx…" disabled={saving} />
                 </label>
+                <label className="full">
+                  Alamat
+                  <textarea name="alamat" rows={3} defaultValue={editing.alamat || ''} disabled={saving} />
+                </label>
+                {role === 'pengajar' ? (
+                  <label className="full">
+                    Mata pelajaran yang diajar
+                    <select name="mata_pelajaran" multiple size={Math.min(SUBJECTS.length, 7)} defaultValue={editing.mata_pelajaran || []} disabled={saving} aria-describedby="subjects-hint">
+                      {SUBJECTS.map(subject => <option key={subject} value={subject}>{subject}</option>)}
+                    </select>
+                    <small id="subjects-hint">Pilih satu atau beberapa mata pelajaran. Gunakan Ctrl (Windows/Linux) atau Command (Mac) untuk memilih lebih dari satu.</small>
+                  </label>
+                ) : (
+                  <label>
+                    Posisi
+                    <input name="posisi" defaultValue={editing.posisi || ''} disabled={saving} />
+                  </label>
+                )}
               </div>
             </div>
             <footer className="ff">

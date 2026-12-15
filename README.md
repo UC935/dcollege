@@ -37,10 +37,13 @@ supabase/               SQL migrasi + keamanan (RLS)
 ```
 
 ## Absensi RFID
-1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/attendance-policies.sql` agar admin yang login boleh membaca tabel tsb.
+1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/people-schema.sql` dan `supabase/attendance-policies.sql` agar admin yang login dapat mengelola data.
 2. Env tambahan di `.env.local` (server saja): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEVICE_SECRET_KEY`, `TZ_OFFSET_MINUTES`, `MIN_GAP_SECONDS`.
    Env opsional untuk tampilan: `NEXT_PUBLIC_TZ_OFFSET_MINUTES` (default 420 = WIB, samakan dengan `TZ_OFFSET_MINUTES`).
-3. Buka menu **Absensi**. Halaman memuat ulang otomatis tiap 15 detik saat melihat hari ini.
+3. Buka menu **Absensi** → **Tambah kartu RFID**. Pilih Pelajar/Pengajar/Karyawan, lalu ketik UID atau klik **Scan UID** dan tap kartu yang belum terdaftar pada ESP32; sesi scan berlaku 2 menit.
+4. Scan menggunakan endpoint absensi RFID yang sudah dipakai ESP32; firmware PlatformIO tidak perlu diubah.
+5. Daftar pilihan “Mata pelajaran yang diajar” dapat disesuaikan pada `src/components/data/PeoplePage.jsx`.
+6. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
 
 ## Menambah halaman/menu
 1. Buat `src/app/(app)/jadwal/page.jsx`:
