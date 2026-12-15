@@ -39,6 +39,15 @@ export default function AppShell({ children }) {
       setDataOpen(localStorage.getItem('dcollege:data-nav') !== 'closed');
     } catch {}
   }, []);
+  useEffect(() => {
+    const dataNav = NAV.find(item => item.id === 'data');
+    const inDataSection = dataNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
+    const next = !!inDataSection;
+    setDataOpen(next);
+    try {
+      localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
+    } catch {}
+  }, [pathname]);
 
   // menu mobile: tutup saat pindah halaman; kelas nav-open dipakai CSS pada <body>
   useEffect(() => setNavOpen(false), [pathname]);

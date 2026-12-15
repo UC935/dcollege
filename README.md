@@ -45,6 +45,7 @@ supabase/               SQL migrasi + keamanan (RLS)
 4. Scan menggunakan endpoint absensi RFID yang sudah dipakai ESP32; firmware PlatformIO tidak perlu diubah.
 5. Daftar pilihan “Mata pelajaran yang diajar” dapat disesuaikan pada `src/components/data/PeoplePage.jsx`.
 6. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
+7. Bagian **Kartu RFID terdaftar** di halaman Absensi dapat mengubah UID, melepas kartu tanpa menghapus riwayat, atau menonaktifkan/mengaktifkan pengguna untuk absensi.
 
 ## Menambah halaman/menu
 1. Buat `src/app/(app)/jadwal/page.jsx`:

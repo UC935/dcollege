@@ -181,6 +181,15 @@ dialog.fdlg[open]{display:flex}
 .rfid-method{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px}
 .rfid-method h3{font-size:14px;font-weight:600}
 .rfid-error{color:var(--err)}
+.rfid-card-manager{margin-bottom:20px;padding:0;overflow:hidden}
+.rfid-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px}
+.rfid-card-heading h2{font-size:16px;font-weight:600}
+.rfid-card-heading p{margin-top:4px;font-size:12px}
+.rfid-card-manager .tbl-wrap{overflow-x:auto}
+.rfid-card-edit{display:grid;grid-template-columns:minmax(130px,1fr) auto auto;gap:6px;min-width:320px}
+.rfid-card-edit input{min-height:34px}
+.rfid-card-actions{display:flex;flex-wrap:wrap;gap:6px;white-space:nowrap}
+.rfid-card-actions .btn,.rfid-card-edit .btn{height:32px;padding:0 9px;font-size:12px}
 .fs h4{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
 .fs .fsearch{height:34px;min-height:0;margin-bottom:6px}
 .opts{display:grid;gap:2px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
