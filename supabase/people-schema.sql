@@ -7,6 +7,9 @@ alter table public.users
   add column if not exists mata_pelajaran text[] not null default '{}',
   add column if not exists posisi text;
 
+alter table public.users
+  alter column rfid_uid drop not null;
+
 create unique index if not exists users_rfid_uid_unique
   on public.users (upper(rfid_uid))
   where rfid_uid is not null and length(trim(rfid_uid)) > 0;
