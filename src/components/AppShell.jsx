@@ -15,7 +15,7 @@ export default function AppShell({ children }) {
   const [ready, setReady] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setThemeState] = useState('dark');
-  const [navSearch, setNavSearch] = useState('');
+  const [dataOpen, setDataOpen] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -34,7 +34,11 @@ export default function AppShell({ children }) {
   }, [router]);
 
   useEffect(() => setThemeState(getTheme()), []);
-  useEffect(() => setNavSearch(window.location.search), [pathname]);
+  useEffect(() => {
+    try {
+      setDataOpen(localStorage.getItem('dcollege:data-nav') !== 'closed');
+    } catch {}
+  }, []);
 
   // menu mobile: tutup saat pindah halaman; kelas nav-open dipakai CSS pada <body>
   useEffect(() => setNavOpen(false), [pathname]);
@@ -85,25 +89,37 @@ export default function AppShell({ children }) {
             const on = isActive(n, pathname);
             return (
               <div key={n.id} className="nav-group">
-                <Link className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
-                  <Icon name={n.icon} />
-                  {n.label}
-                </Link>
+                {n.children ? (
+                  <button
+                    type="button"
+                    className={'nav data-toggle' + (on ? ' on' : '')}
+                    aria-expanded={dataOpen}
+                    onClick={() => {
+                      const next = !dataOpen;
+                      setDataOpen(next);
+                      try {
+                        localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
+                      } catch {}
+                    }}
+                  >
+                    <Icon name={n.icon} />
+                    {n.label}
+                    <Icon name="chev" size={16} />
+                  </button>
+                ) : (
+                  <Link className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
+                    <Icon name={n.icon} />
+                    {n.label}
+                  </Link>
+                )}
                 {n.children && (
-                  <div className="nav-sub">
+                  <div className={'nav-sub' + (dataOpen ? '' : ' collapsed')}>
                     {n.children.map(child => (
                       <Link
                         key={child.id}
-                        className={'nav sub' + (
-                          child.href === '/siswa'
-                            ? pathname === '/siswa' ? ' on' : ''
-                            : pathname === '/absensi' && new URLSearchParams(navSearch).get('role') === child.id ? ' on' : ''
-                        )}
+                        className={'nav sub' + (pathname === child.href ? ' on' : '')}
                         href={child.href}
-                        onClick={() => {
-                          setNavSearch(child.href.includes('?') ? child.href.slice(child.href.indexOf('?')) : '');
-                          setNavOpen(false);
-                        }}
+                        onClick={() => setNavOpen(false)}
                       >
                         {child.label}
                       </Link>

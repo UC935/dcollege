@@ -24,8 +24,8 @@ export const NAV = [
     desc: 'Kelola data pelajar, pengajar, dan karyawan.',
     children: [
       { id: 'pelajar', label: 'Pelajar', href: '/siswa' },
-      { id: 'pengajar', label: 'Pengajar', href: '/absensi?role=pengajar' },
-      { id: 'karyawan', label: 'Karyawan', href: '/absensi?role=karyawan' },
+      { id: 'pengajar', label: 'Pengajar', href: '/pengajar' },
+      { id: 'karyawan', label: 'Karyawan', href: '/karyawan' },
     ],
   },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },
@@ -37,5 +37,6 @@ export const isActive = (n, pathname) =>
     n.href === '/'
       ? pathname === '/'
       : pathname === n.href.split('?')[0] ||
-        pathname.startsWith(n.href.split('?')[0] + '/')
+        pathname.startsWith(n.href.split('?')[0] + '/') ||
+        !!n.children?.some(child => pathname === child.href)
   );
