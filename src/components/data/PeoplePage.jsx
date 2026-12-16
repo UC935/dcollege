@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../Icon';
 import Modal from '../Modal';
 import { db, fetchAll } from '@/lib/supabase';
-import { toast } from '@/lib/ui';
+import { ask, toast } from '@/lib/ui';
 import { OPT } from '@/lib/siswa-config';
 
 const SUBJECTS = [
@@ -27,6 +27,7 @@ export default function PeoplePage({ role, title }) {
   const [status, setStatus] = useState('loading');
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
+  const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -125,6 +126,15 @@ export default function PeoplePage({ role, title }) {
     await load();
   }
 
+  async function remove(person) {
+    if (!(await ask(`Hapus ${person.nama}? Data akan dinonaktifkan agar riwayat absensinya tetap tersimpan.`))) return;
+    const { error } = await db.from('users').update({ active: false }).eq('id', person.id);
+    if (error) return toast(error.message, 'err');
+    setViewing(null);
+    toast(`${title} dinonaktifkan`);
+    await load();
+  }
+
   return (
     <>
       <div className="head">
@@ -189,9 +199,9 @@ export default function PeoplePage({ role, title }) {
                   key={person.id}
                   data-id={person.id}
                   tabIndex={0}
-                  onClick={() => setEditing(person)}
+                  onClick={() => setViewing(person)}
                   onKeyDown={event => {
-                    if (event.key === 'Enter' && event.target === event.currentTarget) setEditing(person);
+                    if (event.key === 'Enter' && event.target === event.currentTarget) setViewing(person);
                   }}
                 >
                   <td className="c-name"><b>{person.nama || '-'}</b></td>
@@ -221,6 +231,56 @@ export default function PeoplePage({ role, title }) {
           </tbody>
         </table>
       </div>
+
+      {viewing && (
+        <Modal className="drawer" label={`Detail ${title.toLowerCase()}`} onClose={() => setViewing(null)}>
+          <div className="df">
+            <header className="dh">
+              <div className="vh">
+                <span className="av lg">{(viewing.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
+                <div>
+                  <h2>{viewing.nama || '-'}</h2>
+                  <small>{title}</small>
+                </div>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Tutup" onClick={() => setViewing(null)}><Icon name="x" /></button>
+            </header>
+            <div className="db">
+              <section className="vsec">
+                <h3>Data {title.toLowerCase()}</h3>
+                <dl className="kv">
+                  {role === 'pengajar' && <div><dt>Kode pengajar</dt><dd>{viewing.kode_pengajar || <span className="muted">-</span>}</dd></div>}
+                  <div><dt>NIK / nomor identitas</dt><dd>{viewing.nomor_identitas || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Jenis kelamin</dt><dd>{viewing.jenis_kelamin || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Tanggal lahir</dt><dd>{viewing.tanggal_lahir || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Email</dt><dd>{viewing.email || <span className="muted">-</span>}</dd></div>
+                  <div><dt>No. ponsel</dt><dd>{viewing.nomor_ponsel || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Pendidikan terakhir</dt><dd>{viewing.pendidikan_terakhir || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Tanggal mulai bekerja</dt><dd>{viewing.tanggal_mulai || <span className="muted">-</span>}</dd></div>
+                  {role === 'pengajar' ? (
+                    <div className="w"><dt>Mata pelajaran</dt><dd>{viewing.mata_pelajaran?.join(', ') || <span className="muted">-</span>}</dd></div>
+                  ) : (
+                    <>
+                      <div><dt>Posisi / jabatan</dt><dd>{viewing.posisi || <span className="muted">-</span>}</dd></div>
+                      <div><dt>Unit kerja</dt><dd>{viewing.unit_kerja || <span className="muted">-</span>}</dd></div>
+                    </>
+                  )}
+                  <div className="w"><dt>Alamat</dt><dd>{viewing.alamat || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Status</dt><dd><span className={viewing.active ? 'pill ok' : 'pill bad'}>{viewing.active ? 'Aktif' : 'Tidak aktif'}</span></dd></div>
+                </dl>
+              </section>
+            </div>
+            <footer className="dfoot">
+              <button type="button" className="btn ghost del" onClick={() => remove(viewing)}><Icon name="trash" size={16} />Hapus</button>
+              <button type="button" className="btn" onClick={() => {
+                const person = viewing;
+                setViewing(null);
+                setEditing(person);
+              }}><Icon name="edit" size={16} />Edit</button>
+            </footer>
+          </div>
+        </Modal>
+      )}
 
       {editing && (
         <Modal className="drawer" label={`${editing.id ? 'Edit' : 'Tambah'} ${title.toLowerCase()}`} onClose={() => !saving && setEditing(null)}>

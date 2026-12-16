@@ -308,22 +308,16 @@ dialog.idlg[open]{display:flex}
 .att tr[data-id]{cursor:default}
 .att .tm{display:inline;margin-right:8px;font-variant-numeric:tabular-nums}
 .att .lbl{display:none}
-.shift-layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:12px;align-items:start}
-.shift-form h2{font-size:16px;font-weight:600;margin-bottom:14px}
 .shift-fields,.shift-fields label{display:grid;gap:10px}
 .shift-fields label{font-size:13px;color:var(--mu)}
 .shift-time{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shift-suffix{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .shift-suffix span{color:var(--mu);font-size:13px}
-.shift-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .shift-table{min-width:0}
-.shift-row-actions{display:flex;gap:6px;white-space:nowrap}
-.shift-row-actions .btn{height:32px;padding:0 9px;font-size:12px}
 @media(max-width:700px){
   .att .lbl{display:inline;color:var(--mu)}
   .att .c-kelas{font-size:12px}
   .att-shift{flex:1}
   .att-date{flex:1 1 100%}
   .att-date input{flex:1}
-  .shift-layout{grid-template-columns:1fr}
 }

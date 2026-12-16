@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '../Icon';
+import Modal from '../Modal';
 import { db } from '@/lib/supabase';
 import { ask, toast } from '@/lib/ui';
 
@@ -11,6 +12,8 @@ export default function ShiftPage() {
   const [status, setStatus] = useState('loading');
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -32,17 +35,25 @@ export default function ShiftPage() {
     load();
   }, [load]);
 
-  function edit(row) {
-    setEditingId(row.id);
-    setForm({
+  function openForm(row = null) {
+    setEditingId(row?.id || null);
+    setForm(row ? {
       nama_shift: row.nama_shift || '',
       start_time: String(row.start_time || '').slice(0, 5),
       end_time: String(row.end_time || '').slice(0, 5),
       tolerance_minutes: row.tolerance_minutes ?? 0,
-    });
+    } : EMPTY);
+    setFormOpen(true);
+  }
+
+  function editSelected() {
+    const row = selected;
+    setSelected(null);
+    openForm(row);
   }
 
   function reset() {
+    setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY);
   }
@@ -73,7 +84,9 @@ export default function ShiftPage() {
       return;
     }
     toast(editingId ? 'Shift diperbarui' : 'Shift ditambahkan');
-    reset();
+    setFormOpen(false);
+    setEditingId(null);
+    setForm(EMPTY);
     await load();
   }
 
@@ -84,7 +97,7 @@ export default function ShiftPage() {
       toast(error.message, 'err');
       return;
     }
-    if (editingId === row.id) reset();
+    setSelected(null);
     toast('Shift dihapus');
     await load();
   }
@@ -96,68 +109,10 @@ export default function ShiftPage() {
           <h1>Shift</h1>
           <p className="muted">Atur jam kerja dan toleransi keterlambatan untuk absensi.</p>
         </div>
+        <button type="button" className="btn" onClick={() => openForm()}><Icon name="plus" />Tambah shift</button>
       </div>
 
-      <div className="shift-layout">
-        <section className="card shift-form">
-          <h2>{editingId ? 'Edit Shift' : 'Tambah Shift'}</h2>
-          <form className="shift-fields" onSubmit={save}>
-            <label>
-              Nama shift
-              <input
-                value={form.nama_shift}
-                onChange={event => setForm(current => ({ ...current, nama_shift: event.target.value }))}
-                placeholder="Contoh: Pagi"
-                disabled={saving}
-              />
-            </label>
-            <div className="shift-time">
-              <label>
-                Jam masuk
-                <input
-                  type="time"
-                  value={form.start_time}
-                  onChange={event => setForm(current => ({ ...current, start_time: event.target.value }))}
-                  disabled={saving}
-                />
-              </label>
-              <label>
-                Jam pulang
-                <input
-                  type="time"
-                  value={form.end_time}
-                  onChange={event => setForm(current => ({ ...current, end_time: event.target.value }))}
-                  disabled={saving}
-                />
-              </label>
-            </div>
-            <label>
-              Toleransi terlambat
-              <div className="shift-suffix">
-                <input
-                  type="number"
-                  min="0"
-                  max="180"
-                  value={form.tolerance_minutes}
-                  onChange={event => setForm(current => ({ ...current, tolerance_minutes: event.target.value }))}
-                  disabled={saving}
-                />
-                <span>menit</span>
-              </div>
-            </label>
-            <div className="shift-actions">
-              {editingId && (
-                <button type="button" className="btn ghost" onClick={reset} disabled={saving}>Batal</button>
-              )}
-              <button type="submit" className="btn" disabled={saving}>
-                <Icon name={editingId ? 'check' : 'plus'} />
-                {saving ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Tambah shift'}
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section className="card tbl-wrap shift-table">
+      <section className="card tbl-wrap shift-table">
           <table className="tbl">
             <thead>
               <tr>
@@ -165,34 +120,107 @@ export default function ShiftPage() {
                 <th>Jam Masuk</th>
                 <th>Jam Pulang</th>
                 <th>Toleransi</th>
-                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {status === 'error' ? (
-                <tr><td colSpan={5} className="empty">Data shift tidak bisa dimuat.</td></tr>
+                <tr><td colSpan={4} className="empty">Data shift tidak bisa dimuat.</td></tr>
               ) : status === 'loading' ? (
-                <tr><td colSpan={5} className="empty">Memuat shift…</td></tr>
+                <tr><td colSpan={4} className="empty">Memuat shift…</td></tr>
               ) : rows.length ? (
                 rows.map(row => (
-                  <tr key={row.id}>
+                  <tr
+                    key={row.id}
+                    data-id={row.id}
+                    tabIndex={0}
+                    onClick={() => setSelected(row)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && event.target === event.currentTarget) setSelected(row);
+                    }}
+                  >
                     <td><b>{row.nama_shift}</b></td>
                     <td>{String(row.start_time).slice(0, 5)}</td>
                     <td>{String(row.end_time).slice(0, 5)}</td>
                     <td>{row.tolerance_minutes ?? 0} menit</td>
-                    <td className="shift-row-actions">
-                      <button type="button" className="btn ghost" onClick={() => edit(row)}>Edit</button>
-                      <button type="button" className="btn ghost" onClick={() => remove(row)}>Hapus</button>
-                    </td>
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={5} className="empty">Belum ada shift. Tambahkan shift pertama.</td></tr>
+                <tr><td colSpan={4} className="empty">Belum ada shift. Tambahkan shift pertama.</td></tr>
               )}
             </tbody>
           </table>
-        </section>
-      </div>
+      </section>
+
+      {selected && (
+        <Modal className="drawer" label={`Detail shift ${selected.nama_shift}`} onClose={() => setSelected(null)}>
+          <div className="df">
+            <header className="dh">
+              <div className="vh">
+                <span className="av lg"><Icon name="cal" size={20} /></span>
+                <div><h2>{selected.nama_shift}</h2><small>Shift absensi</small></div>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Tutup" onClick={() => setSelected(null)}><Icon name="x" /></button>
+            </header>
+            <div className="db">
+              <section className="vsec">
+                <h3>Detail shift</h3>
+                <dl className="kv">
+                  <div><dt>Nama shift</dt><dd>{selected.nama_shift}</dd></div>
+                  <div><dt>Jam masuk</dt><dd>{String(selected.start_time).slice(0, 5)}</dd></div>
+                  <div><dt>Jam pulang</dt><dd>{String(selected.end_time).slice(0, 5)}</dd></div>
+                  <div><dt>Toleransi terlambat</dt><dd>{selected.tolerance_minutes ?? 0} menit</dd></div>
+                </dl>
+              </section>
+            </div>
+            <footer className="dfoot">
+              <button type="button" className="btn ghost del" onClick={() => remove(selected)}><Icon name="trash" size={16} />Hapus</button>
+              <button type="button" className="btn" onClick={editSelected}><Icon name="edit" size={16} />Edit</button>
+            </footer>
+          </div>
+        </Modal>
+      )}
+
+      {formOpen && (
+        <Modal className="drawer" label={`${editingId ? 'Edit' : 'Tambah'} shift`} onClose={() => !saving && reset()}>
+          <form className="df" onSubmit={save}>
+            <header className="dh">
+              <h2>{editingId ? 'Edit Shift' : 'Tambah Shift'}</h2>
+              <button type="button" className="icon-btn" aria-label="Tutup" disabled={saving} onClick={reset}><Icon name="x" /></button>
+            </header>
+            <div className="db">
+              <div className="shift-fields">
+                <label>
+                  Nama shift
+                  <input value={form.nama_shift} onChange={event => setForm(current => ({ ...current, nama_shift: event.target.value }))} placeholder="Contoh: Pagi" disabled={saving} />
+                </label>
+                <div className="shift-time">
+                  <label>
+                    Jam masuk
+                    <input type="time" value={form.start_time} onChange={event => setForm(current => ({ ...current, start_time: event.target.value }))} disabled={saving} />
+                  </label>
+                  <label>
+                    Jam pulang
+                    <input type="time" value={form.end_time} onChange={event => setForm(current => ({ ...current, end_time: event.target.value }))} disabled={saving} />
+                  </label>
+                </div>
+                <label>
+                  Toleransi terlambat
+                  <div className="shift-suffix">
+                    <input type="number" min="0" max="180" value={form.tolerance_minutes} onChange={event => setForm(current => ({ ...current, tolerance_minutes: event.target.value }))} disabled={saving} />
+                    <span>menit</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <footer className="dfoot">
+              <button type="button" className="btn ghost" disabled={saving} onClick={reset}>Batal</button>
+              <button type="submit" className="btn" disabled={saving}>
+                {saving ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            </footer>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

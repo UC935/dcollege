@@ -15,6 +15,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [editingCard, setEditingCard] = useState(false);
   const [uidDraft, setUidDraft] = useState('');
   const [activeDraft, setActiveDraft] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -64,6 +65,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       return;
     }
     setSelected(null);
+    setEditingCard(false);
     toast('Data kartu diperbarui');
     await load();
     onChanged?.();
@@ -80,12 +82,14 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
     }
     toast('UID kartu dilepas');
     setSelected(null);
+    setEditingCard(false);
     await load();
     onChanged?.();
   }
 
   function openCard(card) {
     setSelected(card);
+    setEditingCard(false);
     setUidDraft(card.rfid_uid || '');
     setActiveDraft(!!card.active);
   }
@@ -137,16 +141,15 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       {selected && (
         <Modal
           className="drawer"
-          label={`Edit kartu ${selected.nama}`}
-          onClose={() => !busyId && setSelected(null)}
+          label={`${editingCard ? 'Edit' : 'Detail'} kartu ${selected.nama}`}
+          onClose={() => {
+            if (!busyId) {
+              setSelected(null);
+              setEditingCard(false);
+            }
+          }}
         >
-          <form
-            className="df"
-            onSubmit={event => {
-              event.preventDefault();
-              saveCard(selected);
-            }}
-          >
+          <div className="df">
             <header className="dh">
               <div className="vh">
                 <span className="av lg">{(selected.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
@@ -155,47 +158,69 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
                   <small>{ROLE_LABEL[selected.role] || selected.role}</small>
                 </div>
               </div>
-              <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => setSelected(null)}>
+              <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => {
+                setSelected(null);
+                setEditingCard(false);
+              }}>
                 <Icon name="x" />
               </button>
             </header>
             <div className="db">
               <section className="vsec">
                 <h3>Data kartu</h3>
-                <div className="fg">
-                  <label className="full">
-                    UID Kartu
-                    <input
-                      value={uidDraft}
-                      onChange={event => setUidDraft(event.target.value)}
-                      disabled={busyId === selected.id}
-                      autoFocus
-                      required
-                    />
-                  </label>
-                  <label className="full">
-                    Status kartu
-                    <select
-                      value={activeDraft ? 'active' : 'inactive'}
-                      onChange={event => setActiveDraft(event.target.value === 'active')}
-                      disabled={busyId === selected.id}
-                    >
-                      <option value="active">Aktif</option>
-                      <option value="inactive">Nonaktif</option>
-                    </select>
-                  </label>
-                </div>
+                {editingCard ? (
+                  <form
+                    className="fg"
+                    onSubmit={event => {
+                      event.preventDefault();
+                      saveCard(selected);
+                    }}
+                  >
+                    <label className="full">
+                      UID Kartu
+                      <input
+                        value={uidDraft}
+                        onChange={event => setUidDraft(event.target.value)}
+                        disabled={busyId === selected.id}
+                        autoFocus
+                        required
+                      />
+                    </label>
+                    <label className="full">
+                      Status kartu
+                      <select
+                        value={activeDraft ? 'active' : 'inactive'}
+                        onChange={event => setActiveDraft(event.target.value === 'active')}
+                        disabled={busyId === selected.id}
+                      >
+                        <option value="active">Aktif</option>
+                        <option value="inactive">Nonaktif</option>
+                      </select>
+                    </label>
+                    <footer className="ff full">
+                      <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => setEditingCard(false)}>Batal</button>
+                      <button type="submit" className="btn" disabled={!!busyId}>
+                        {busyId === selected.id ? 'Menyimpan…' : 'Simpan'}
+                      </button>
+                    </footer>
+                  </form>
+                ) : (
+                  <dl className="kv">
+                    <div><dt>UID Kartu</dt><dd>{selected.rfid_uid || <span className="muted">-</span>}</dd></div>
+                    <div><dt>Status kartu</dt><dd><span className={selected.active ? 'pill ok' : 'pill bad'}>{selected.active ? 'Aktif' : 'Nonaktif'}</span></dd></div>
+                  </dl>
+                )}
               </section>
             </div>
-            <footer className="dfoot">
-              <button type="button" className="btn ghost del" disabled={!!busyId} onClick={() => removeUid(selected)}>
-                <Icon name="trash" size={16} />Lepas UID
-              </button>
-              <button type="submit" className="btn" disabled={!!busyId}>
-                {busyId === selected.id ? 'Menyimpan…' : 'Simpan'}
-              </button>
-            </footer>
-          </form>
+            {!editingCard && (
+              <footer className="dfoot">
+                <button type="button" className="btn ghost del" disabled={!!busyId} onClick={() => removeUid(selected)}>
+                  <Icon name="trash" size={16} />Hapus
+                </button>
+                <button type="button" className="btn" onClick={() => setEditingCard(true)}><Icon name="edit" size={16} />Edit</button>
+              </footer>
+            )}
+          </div>
         </Modal>
       )}
     </section>
