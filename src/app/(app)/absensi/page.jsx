@@ -1,12 +1,5 @@
-import AbsensiPage from '@/components/absensi/AbsensiPage';
-import { Suspense } from 'react';
-
-export const metadata = { title: 'Absensi' };
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return (
-    <Suspense fallback={null}>
-      <AbsensiPage />
-    </Suspense>
-  );
+  redirect('/absensi/laporan');
 }

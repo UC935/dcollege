@@ -29,7 +29,18 @@ export const NAV = [
     ],
   },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },
-  { id: 'absensi', label: 'Absensi', href: '/absensi', icon: 'check', desc: 'Kehadiran pelajar, pengajar, dan karyawan via kartu RFID.' },
+  {
+    id: 'absensi',
+    label: 'Absensi',
+    href: '/absensi/laporan',
+    icon: 'check',
+    desc: 'Kelola shift, kartu RFID, dan laporan kehadiran.',
+    children: [
+      { id: 'shift', label: 'Shift', href: '/absensi/shift' },
+      { id: 'kartu', label: 'Data Kartu', href: '/absensi/kartu' },
+      { id: 'laporan', label: 'Laporan', href: '/absensi/laporan' },
+    ],
+  },
 ];
 
 export const isActive = (n, pathname) =>

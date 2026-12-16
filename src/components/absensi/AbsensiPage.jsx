@@ -2,8 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icon from '../Icon';
-import RfidEnrollment from './RfidEnrollment';
-import RfidCards from './RfidCards';
 import { db, fetchAll } from '@/lib/supabase';
 import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
 import { toast } from '@/lib/ui';
@@ -31,8 +29,6 @@ export default function AbsensiPage() {
   const [shift, setShift] = useState('all');
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
-  const [rfidOpen, setRfidOpen] = useState(false);
-  const [rfidRefreshToken, setRfidRefreshToken] = useState(0);
   const seq = useRef(0);
 
   useEffect(() => setDate(todayStr()), []);
@@ -71,12 +67,6 @@ export default function AbsensiPage() {
     },
     [date],
   );
-  const refreshAfterRfid = useCallback(() => {
-    setRfidRefreshToken(value => value + 1);
-    return load();
-  }, [load]);
-  const refreshAttendance = useCallback(() => load(), [load]);
-
   useEffect(() => {
     load();
   }, [load]);
@@ -120,7 +110,7 @@ export default function AbsensiPage() {
     <>
       <div className="head">
         <div>
-          <h1>Absensi</h1>
+          <h1>Laporan Absensi</h1>
           <p className="muted">
             {date ? fmtDay(date) : '…'}
             {updatedAt ? ` · diperbarui ${hhmm(updatedAt.toISOString())}` : ''}
@@ -129,7 +119,6 @@ export default function AbsensiPage() {
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={() => load()}><Icon name="refresh" /></button>
           <button type="button" className="btn ghost" onClick={() => exportAbsensi(d.rows, date)}><Icon name="down" />Unduh Excel</button>
-          <button type="button" className="btn" onClick={() => setRfidOpen(true)}><Icon name="plus" />Tambah kartu RFID</button>
         </div>
       </div>
 
@@ -144,8 +133,6 @@ export default function AbsensiPage() {
             ))
           : status === 'loading' && [0, 1, 2, 3, 4].map(i => <div className="card skel" key={i} />)}
       </section>
-
-      <RfidCards query={q} refreshToken={rfidRefreshToken} onChanged={refreshAttendance} />
 
       <div className="toolbar">
         <div className="att-date">
@@ -261,12 +248,6 @@ export default function AbsensiPage() {
           </table>
         )}
       </div>
-      {rfidOpen && (
-        <RfidEnrollment
-          onClose={() => setRfidOpen(false)}
-          onDone={refreshAfterRfid}
-        />
-      )}
     </>
   );
 }

@@ -16,6 +16,7 @@ export default function AppShell({ children }) {
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setThemeState] = useState('dark');
   const [dataOpen, setDataOpen] = useState(true);
+  const [absensiOpen, setAbsensiOpen] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -38,6 +39,9 @@ export default function AppShell({ children }) {
     try {
       setDataOpen(localStorage.getItem('dcollege:data-nav') !== 'closed');
     } catch {}
+    try {
+      setAbsensiOpen(localStorage.getItem('dcollege:absensi-nav') !== 'closed');
+    } catch {}
   }, []);
   useEffect(() => {
     const dataNav = NAV.find(item => item.id === 'data');
@@ -46,6 +50,13 @@ export default function AppShell({ children }) {
     setDataOpen(next);
     try {
       localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
+    } catch {}
+    const absensiNav = NAV.find(item => item.id === 'absensi');
+    const inAbsensiSection = absensiNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
+    const nextAbsensi = !!inAbsensiSection;
+    setAbsensiOpen(nextAbsensi);
+    try {
+      localStorage.setItem('dcollege:absensi-nav', nextAbsensi ? 'open' : 'closed');
     } catch {}
   }, [pathname]);
 
@@ -102,13 +113,21 @@ export default function AppShell({ children }) {
                   <button
                     type="button"
                     className={'nav data-toggle' + (on ? ' on' : '')}
-                    aria-expanded={dataOpen}
+                    aria-expanded={n.id === 'absensi' ? absensiOpen : dataOpen}
                     onClick={() => {
-                      const next = !dataOpen;
-                      setDataOpen(next);
-                      try {
-                        localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
-                      } catch {}
+                      if (n.id === 'absensi') {
+                        const next = !absensiOpen;
+                        setAbsensiOpen(next);
+                        try {
+                          localStorage.setItem('dcollege:absensi-nav', next ? 'open' : 'closed');
+                        } catch {}
+                      } else {
+                        const next = !dataOpen;
+                        setDataOpen(next);
+                        try {
+                          localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
+                        } catch {}
+                      }
                     }}
                   >
                     <Icon name={n.icon} />
@@ -122,7 +141,7 @@ export default function AppShell({ children }) {
                   </Link>
                 )}
                 {n.children && (
-                  <div className={'nav-sub' + (dataOpen ? '' : ' collapsed')}>
+                  <div className={'nav-sub' + ((n.id === 'absensi' ? absensiOpen : dataOpen) ? '' : ' collapsed')}>
                     {n.children.map(child => (
                       <Link
                         key={child.id}
