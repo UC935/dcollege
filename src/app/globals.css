@@ -74,6 +74,10 @@ input[type=checkbox]{width:auto;min-height:0;accent-color:var(--inv)}
 .hb u{display:block;height:100%;background:var(--inv);border-radius:99px}
 .hb b{text-align:right;font-weight:500}
 .chart{display:flex;flex-direction:column}
+.registration-details{max-height:250px;overflow:auto;border-top:1px solid var(--line);font-size:12px}
+.registration-detail{display:grid;grid-template-columns:minmax(120px,1fr) 82px minmax(110px,auto);gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.registration-detail span:nth-child(n+2),.registration-detail b:nth-child(n+2){text-align:right}
+.registration-detail.heading{position:sticky;top:0;background:var(--s1);color:var(--mu)}
 .vb{flex:1;min-height:170px;display:flex;gap:12px}
 .vb div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
 .vb i{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-style:normal}
@@ -200,6 +204,12 @@ dialog.fdlg[open]{display:flex}
 .rfid-card-edit input{min-height:34px}
 .rfid-card-actions{display:flex;flex-wrap:wrap;gap:6px;white-space:nowrap}
 .rfid-card-actions .btn,.rfid-card-edit .btn{height:32px;padding:0 9px;font-size:12px}
+dialog.rfid-action-dlg{width:min(420px,94vw);max-height:88dvh;padding:0;display:none;flex-direction:column;overflow:hidden}
+dialog.rfid-action-dlg[open]{display:flex}
+.rfid-action-body{display:grid;gap:10px;padding:18px}
+.rfid-action-body label{display:grid;gap:6px;color:var(--mu);font-size:13px}
+.rfid-action-body>.btn{justify-content:flex-start}
+.rfid-action-body .ff{margin:4px -18px -18px}
 .fs h4{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
 .fs .fsearch{height:34px;min-height:0;margin-bottom:6px}
 .opts{display:grid;gap:2px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}

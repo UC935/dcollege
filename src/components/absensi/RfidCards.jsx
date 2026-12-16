@@ -4,6 +4,7 @@ import Icon from '../Icon';
 import { db, fetchAll } from '@/lib/supabase';
 import { ROLE_LABEL } from '@/lib/attendance';
 import { ask, toast } from '@/lib/ui';
+import Modal from '../Modal';
 
 function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
@@ -13,7 +14,8 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
   const [cards, setCards] = useState([]);
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [actionCard, setActionCard] = useState(null);
+  const [editing, setEditing] = useState(false);
   const [uidDraft, setUidDraft] = useState('');
   const [busyId, setBusyId] = useState(null);
 
@@ -60,7 +62,8 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       toast(error.code === '23505' ? 'UID kartu sudah dipakai orang lain.' : error.message, 'err');
       return;
     }
-    setEditingId(null);
+    setActionCard(null);
+    setEditing(false);
     toast('UID kartu diperbarui');
     await load();
     onChanged?.();
@@ -76,6 +79,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       return;
     }
     toast('UID kartu dilepas');
+    setActionCard(null);
     await load();
     onChanged?.();
   }
@@ -91,13 +95,14 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       return;
     }
     toast(active ? 'Kartu dan pengguna diaktifkan' : 'Kartu dan pengguna dinonaktifkan');
+    setActionCard(null);
     await load();
     onChanged?.();
   }
 
-  function beginEdit(card) {
-    setEditingId(card.id);
-    setUidDraft(card.rfid_uid || '');
+  function beginEdit() {
+    setEditing(true);
+    setUidDraft(actionCard?.rfid_uid || '');
   }
 
   return (
@@ -123,38 +128,25 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
               <tr><td colSpan={5} className="empty">Memuat daftar kartu…</td></tr>
             ) : rows.length ? (
               rows.map(card => {
-                const busy = busyId === card.id;
-                const editing = editingId === card.id;
                 return (
                   <tr key={card.id} data-id={card.id}>
                     <td className="c-name"><b>{card.nama || '-'}</b></td>
                     <td className="c-kelas"><span className="pill">{ROLE_LABEL[card.role] || card.role || '-'}</span></td>
-                    <td className="rfid-card-uid">
-                      {editing ? (
-                        <form
-                          className="rfid-card-edit"
-                          onSubmit={event => {
-                            event.preventDefault();
-                            saveUid(card);
-                          }}
-                        >
-                          <input aria-label={`UID kartu ${card.nama}`} value={uidDraft} onChange={event => setUidDraft(event.target.value)} disabled={busy} autoFocus />
-                          <button type="submit" className="btn ghost" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
-                          <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditingId(null)}>Batal</button>
-                        </form>
-                      ) : (
-                        <small>{card.rfid_uid}</small>
-                      )}
-                    </td>
+                    <td className="rfid-card-uid"><small>{card.rfid_uid}</small></td>
                     <td className="c-kelas"><span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span></td>
                     <td className="rfid-card-actions">
-                      {!editing && (
-                        <>
-                          <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => beginEdit(card)}>Edit UID</button>
-                          <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => toggleActive(card)}>{card.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                          <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => removeUid(card)}>Hapus UID</button>
-                        </>
-                      )}
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Aksi kartu ${card.nama}`}
+                        disabled={!!busyId}
+                        onClick={() => {
+                          setActionCard(card);
+                          setEditing(false);
+                        }}
+                      >
+                        <Icon name="more" />
+                      </button>
                     </td>
                   </tr>
                 );
@@ -165,6 +157,62 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
           </tbody>
         </table>
       </div>
+      {actionCard && (
+        <Modal
+          className="dlg rfid-action-dlg"
+          label={`Aksi kartu ${actionCard.nama}`}
+          onClose={() => {
+            if (!busyId) {
+              setActionCard(null);
+              setEditing(false);
+            }
+          }}
+        >
+          <header className="fh">
+            <h2>{editing ? 'Edit UID Kartu' : 'Aksi Kartu'}</h2>
+            <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => setActionCard(null)}>
+              <Icon name="x" />
+            </button>
+          </header>
+          {editing ? (
+            <form
+              className="rfid-action-body"
+              onSubmit={event => {
+                event.preventDefault();
+                saveUid(actionCard);
+              }}
+            >
+              <p><b>{actionCard.nama}</b> · {ROLE_LABEL[actionCard.role] || actionCard.role}</p>
+              <label>
+                UID kartu
+                <input
+                  aria-label={`UID kartu ${actionCard.nama}`}
+                  value={uidDraft}
+                  onChange={event => setUidDraft(event.target.value)}
+                  disabled={busyId === actionCard.id}
+                  autoFocus
+                />
+              </label>
+              <footer className="ff">
+                <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => setEditing(false)}>Batal</button>
+                <button type="submit" className="btn" disabled={!!busyId}>
+                  {busyId === actionCard.id ? 'Menyimpan…' : 'Simpan UID'}
+                </button>
+              </footer>
+            </form>
+          ) : (
+            <div className="rfid-action-body">
+              <p><b>{actionCard.nama}</b> · {ROLE_LABEL[actionCard.role] || actionCard.role}</p>
+              <p className="muted">{actionCard.rfid_uid}</p>
+              <button type="button" className="btn ghost" onClick={beginEdit}>Edit UID</button>
+              <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => toggleActive(actionCard)}>
+                {actionCard.active ? 'Nonaktifkan kartu' : 'Aktifkan kartu'}
+              </button>
+              <button type="button" className="btn danger" disabled={!!busyId} onClick={() => removeUid(actionCard)}>Hapus UID</button>
+            </div>
+          )}
+        </Modal>
+      )}
     </section>
   );
 }

@@ -18,7 +18,7 @@ export const NAV = [
   { id: 'dashboard', label: 'Dashboard', href: '/', icon: 'grid' },
   {
     id: 'data',
-    label: 'Data',
+    label: 'Data Anggota',
     href: '/siswa',
     icon: 'users',
     desc: 'Kelola data pelajar, pengajar, dan karyawan.',

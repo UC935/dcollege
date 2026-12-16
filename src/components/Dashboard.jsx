@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import { db, fetchAll } from '@/lib/supabase';
-import { KELAS, NAV, TABLE, hasDraft } from '@/lib/constants';
+import { KELAS, NAV, TABLE } from '@/lib/constants';
 import { fmtDate, kelasOf, rupiah } from '@/lib/format';
 import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/lib/attendance';
 import { toast } from '@/lib/ui';
@@ -29,7 +29,7 @@ function HBars({ rows }) {
   ));
 }
 
-/* Rentang grafik pendaftaran: hari (30 hari), bulan (12 bulan), tahun (maks. 5) */
+/* Rentang grafik pendaftaran: hari (30 hari), bulan (12 bulan), tahun (seluruh data). */
 function makeBuckets(mode, dates) {
   const t = new Date();
   if (mode === 'day') {
@@ -50,7 +50,7 @@ function makeBuckets(mode, dates) {
     };
   }
   const y = t.getFullYear();
-  const from = Math.max(Math.min(y, ...dates.map(d => d.getFullYear())), y - 4);
+  const from = dates.length ? Math.min(y, ...dates.map(d => d.getFullYear())) : y;
   return {
     keyOf: d => d.getFullYear(),
     range: from === y ? String(y) : `${from} – ${y}`,
@@ -67,10 +67,8 @@ export default function Dashboard() {
   const [attendanceFailed, setAttendanceFailed] = useState(false);
   const [mode, setMode] = useState('month');
   const [today, setToday] = useState('');
-  const [draft, setDraft] = useState(false);
 
   useEffect(() => {
-    setDraft(hasDraft());
     setToday(new Date(`${todayStr()}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
     let alive = true;
     (async () => {
@@ -131,17 +129,21 @@ export default function Dashboard() {
     const thisM = data.filter(s => month(s) === now).length;
     const lastM = data.filter(s => month(s) === now - 1).length;
     const diff = thisM - lastM;
-    const dates = data.map(s => s.tanggal_pendaftaran && new Date(s.tanggal_pendaftaran)).filter(x => x && !isNaN(x));
+    const registrations = data
+      .filter(s => s.tanggal_pendaftaran && !isNaN(new Date(s.tanggal_pendaftaran)))
+      .map(s => ({ date: new Date(s.tanggal_pendaftaran), amount: Number(s.rincian_biaya?.total) || 0 }));
+    const dates = registrations.map(row => row.date);
     const kelas = countBy(data, kelasOf);
     const byDate = (a, b) => new Date(b.tanggal_pendaftaran || 0) - new Date(a.tanggal_pendaftaran || 0) || b.id - a.id; // tanggal daftar terbaru dulu
     return {
       stats: [
-        ['Total pelajar', data.length, 'terdaftar'],
+        ['Pelajar aktif', data.length, 'belum diarsipkan'],
         ['Pendaftar bulan ini', thisM, `${diff >= 0 ? '+' : ''}${diff} dari bulan lalu`],
         ['Total biaya', rupiah(data.reduce((a, s) => a + (s.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
         ['Tanpa kontak', data.filter(s => !s.nomor_ponsel && !s.nomor_ponsel_ayah && !s.nomor_ponsel_ibu).length, 'belum ada nomor ponsel'],
       ],
       dates,
+      registrations,
       kelasRows: [...KELAS, ...Object.keys(kelas).filter(k => !KELAS.includes(k))].filter(k => kelas[k]).map(k => [k, kelas[k]]),
       progRows: Object.entries(countBy(data, s => s.pilihan_program_bimbel)).sort((a, b) => b[1] - a[1]).slice(0, 6),
       recent: [...data].sort(byDate).slice(0, 6),
@@ -151,13 +153,22 @@ export default function Dashboard() {
   const chart = useMemo(() => {
     if (!d) return null;
     const b = makeBuckets(mode, d.dates);
-    const by = new Map(b.items.map(x => [x.key, { ...x, n: 0 }]));
-    d.dates.forEach(x => {
-      const e = by.get(b.keyOf(x));
-      if (e) e.n++;
+    const by = new Map(b.items.map(x => [x.key, { ...x, n: 0, income: 0 }]));
+    d.registrations.forEach(row => {
+      const e = by.get(b.keyOf(row.date));
+      if (e) {
+        e.n++;
+        e.income += row.amount;
+      }
     });
     const bars = [...by.values()];
-    return { bars, max: Math.max(...bars.map(x => x.n), 1), total: bars.reduce((a, x) => a + x.n, 0), range: b.range };
+    return {
+      bars,
+      max: Math.max(...bars.map(x => x.n), 1),
+      total: bars.reduce((a, x) => a + x.n, 0),
+      income: bars.reduce((a, x) => a + x.income, 0),
+      range: b.range,
+    };
   }, [d, mode]);
 
   const activePeople = people?.filter(person => person.active) || [];
@@ -176,9 +187,6 @@ export default function Dashboard() {
           <h1>Dashboard</h1>
           <p className="muted">{today}</p>
         </div>
-        <Link className="btn" href="/siswa?new=1" data-draft={draft ? '' : undefined}>
-          <Icon name="plus" />Tambah pelajar
-        </Link>
       </div>
 
       <section className="mods" aria-label="Modul">
@@ -236,8 +244,9 @@ export default function Dashboard() {
         <div className="card chart">
           <div className="ch">
             <div>
-              <h2>Pendaftaran 1 tahun terakhir</h2>
-              <small>{chart ? `${chart.range} · ${chart.total} pendaftar` : ''}</small>
+              <h2>Pendaftaran &amp; Pendapatan</h2>
+              <small>{chart ? `${chart.range} · ${chart.total} pendaftar · ${rupiah(chart.income)}` : ''}</small>
+              <small>Pendapatan dihitung dari rincian biaya pada tanggal pendaftaran.</small>
             </div>
             <div className="seg" role="group" aria-label="Rentang waktu grafik">
               {[['day', 'Hari'], ['month', 'Bulan'], ['year', 'Tahun']].map(([m, l]) => (
@@ -247,12 +256,26 @@ export default function Dashboard() {
           </div>
           <div className={'vb' + (mode === 'day' ? ' dense' : '')}>
             {chart?.bars.map(x => (
-              <div key={x.key} title={`${x.full}: ${x.n} pendaftar`}>
+              <div key={x.key} title={`${x.full}: ${x.n} pendaftar · Pendapatan ${rupiah(x.income)}`}>
                 <i>
                   {x.n || mode !== 'day' ? <b>{x.n}</b> : null}
                   <u style={{ height: `${(x.n / chart.max) * 82}%` }} />
                 </i>
                 <span>{x.label || '\u00a0'}</span>
+              </div>
+            ))}
+          </div>
+          <div className="registration-details" aria-label="Rincian pendaftaran dan pendapatan">
+            <div className="registration-detail heading">
+              <b>{mode === 'day' ? 'Tanggal' : mode === 'month' ? 'Bulan' : 'Tahun'}</b>
+              <b>Pendaftar</b>
+              <b>Pendapatan</b>
+            </div>
+            {chart?.bars.map(row => (
+              <div className="registration-detail" key={row.key}>
+                <span>{row.full}</span>
+                <span>{row.n}</span>
+                <span>{rupiah(row.income)}</span>
               </div>
             ))}
           </div>

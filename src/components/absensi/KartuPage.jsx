@@ -41,8 +41,9 @@ export default function KartuPage() {
       {open && (
         <RfidEnrollment
           onClose={() => setOpen(false)}
-          onDone={async () => {
+          onDone={() => {
             refresh();
+            setOpen(false);
           }}
         />
       )}
