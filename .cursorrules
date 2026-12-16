@@ -1,0 +1,42 @@
+# Project Rules — Next.js Production Grade
+
+## Stack
+- Next.js (App Router) + TypeScript strict + Tailwind CSS + Supabase
+- Path alias: @/* → src/*
+- Server Component by default; "use client" hanya bila perlu
+
+## Struktur Folder
+src/
+  app/                 → routing & page (tipis, hanya komposisi)
+  components/ui/       → primitif reusable (Modal, Alert, Button, dll)
+  components/layout/   → Navbar, Sidebar, DashboardShell, Breadcrumb
+  components/features/ → komponen spesifik fitur
+  hooks/               → custom hooks (useModal, useDisclosure, useAlert)
+  lib/                 → utils, api client, config, constants
+  types/               → tipe global & domain
+
+## Aturan Kode
+- TypeScript strict, hindari `any`, Props selalu punya interface
+- Nama: PascalCase (komponen), camelCase (fungsi), SCREAMING_SNAKE_CASE (konstanta)
+- forwardRef untuk komponen yang butuh ref
+- Variant/size via props, BUKAN bikin komponen baru
+- Barrel export (index.ts) per folder; import pakai @/ alias
+- File max 300 baris
+- Hapus console.log, kode mati, import tak terpakai
+- Pisahkan logic bisnis ke hooks; komponen hanya presentasi
+- Tidak ada magic number/string → masukkan ke constants
+
+## Komponen Reusable (single source of truth)
+- Modal: compound pattern + focus trap + ARIA + scroll lock
+- Alert: variant (success|error|warning|info) + AlertProvider + useAlert()
+- Navigation: Navbar, Sidebar, Breadcrumb, Tabs (menu terpusat)
+- Dashboard: DashboardShell, StatCard, DataTable, ChartWrapper, PageHeader
+
+## UI
+- Design token di tailwind.config (warna semantik, spacing, radius, shadow)
+- Dark mode (class strategy), mobile-first, aksesibel (ARIA, focus-visible)
+- Semua tampilan data punya loading / empty / error state
+
+## Verifikasi
+- `npm run build`, `lint`, `typecheck` harus lolos
+- Jangan ubah fitur yang sudah berjalan (fokus refactor + UI)
