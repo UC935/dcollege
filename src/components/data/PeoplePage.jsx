@@ -39,8 +39,8 @@ export default function PeoplePage({ role, title }) {
         .from('users')
         .select(
           role === 'pengajar'
-            ? 'id,nama,role,kode_pengajar,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,mata_pelajaran,active'
-            : 'id,nama,role,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,posisi,unit_kerja,active',
+            ? 'id,nama,role,kode_pengajar,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,mata_pelajaran,rfid_uid,active'
+            : 'id,nama,role,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,posisi,unit_kerja,rfid_uid,active',
         )
         .eq('role', role)
         .order('nama')
@@ -185,14 +185,15 @@ export default function PeoplePage({ role, title }) {
               <th>Tanggal Mulai</th>
               <th>{role === 'pengajar' ? 'Mata Pelajaran yang Diajar' : 'Posisi'}</th>
               {role === 'karyawan' && <th>Unit Kerja</th>}
+              <th>Data Kartu</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={12} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={13} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
             ) : status === 'loading' ? (
-              <tr><td colSpan={12} className="empty">Memuat data…</td></tr>
+              <tr><td colSpan={13} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.map(person => (
                 <tr
@@ -216,6 +217,7 @@ export default function PeoplePage({ role, title }) {
                   <td>{person.tanggal_mulai || '-'}</td>
                   <td>{role === 'pengajar' ? (person.mata_pelajaran || []).join(', ') || '-' : person.posisi || '-'}</td>
                   {role === 'karyawan' && <td>{person.unit_kerja || '-'}</td>}
+                  <td>{person.rfid_uid ? <><small>{person.rfid_uid}</small><small className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Nonaktif'}</small></> : <span className="muted">Belum terdaftar</span>}</td>
                   <td className="c-kelas">
                     <span className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Tidak aktif'}</span>
                   </td>
@@ -223,7 +225,7 @@ export default function PeoplePage({ role, title }) {
               ))
             ) : (
               <tr>
-                <td colSpan={12} className="empty">
+                <td colSpan={13} className="empty">
                   {people.length ? `Tidak ada ${title.toLowerCase()} yang cocok.` : `Belum ada ${title.toLowerCase()}. Klik “Tambah ${title.toLowerCase()}” untuk memulai.`}
                 </td>
               </tr>
@@ -257,6 +259,7 @@ export default function PeoplePage({ role, title }) {
                   <div><dt>No. ponsel</dt><dd>{viewing.nomor_ponsel || <span className="muted">-</span>}</dd></div>
                   <div><dt>Pendidikan terakhir</dt><dd>{viewing.pendidikan_terakhir || <span className="muted">-</span>}</dd></div>
                   <div><dt>Tanggal mulai bekerja</dt><dd>{viewing.tanggal_mulai || <span className="muted">-</span>}</dd></div>
+                  <div><dt>Data kartu</dt><dd>{viewing.rfid_uid ? <>{viewing.rfid_uid} · {viewing.active ? 'Aktif' : 'Nonaktif'}</> : <span className="muted">Belum terdaftar</span>}</dd></div>
                   {role === 'pengajar' ? (
                     <div className="w"><dt>Mata pelajaran</dt><dd>{viewing.mata_pelajaran?.join(', ') || <span className="muted">-</span>}</dd></div>
                   ) : (

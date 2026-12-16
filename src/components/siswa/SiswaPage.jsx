@@ -18,6 +18,8 @@ const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_ke
 
 export default function SiswaPage() {
   const [all, setAll] = useState([]);
+  const [rfidByStudent, setRfidByStudent] = useState({});
+  const [rfidLoadError, setRfidLoadError] = useState(false);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,17 +36,28 @@ export default function SiswaPage() {
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    const { data, error } = await fetchAll(() => db.from(TABLE).select('*').is('deleted_at', null).order('id', { ascending: false }));
+    const [students, cards] = await Promise.all([
+      fetchAll(() => db.from(TABLE).select('*').is('deleted_at', null).order('id', { ascending: false })),
+      fetchAll(() => db.from('users').select('student_id,rfid_uid,active').eq('role', 'siswa').not('student_id', 'is', null)),
+    ]);
     setRefreshing(false);
-    if (error) {
-      toast('Gagal memuat data: ' + error.message, 'err');
+    if (students.error) {
+      toast('Gagal memuat data: ' + students.error.message, 'err');
       setStatus('error');
       return null;
     }
-    setAll(data || []);
+    setAll(students.data || []);
+    if (cards.error) {
+      setRfidByStudent({});
+      setRfidLoadError(true);
+      toast('Gagal memuat data kartu pelajar: ' + cards.error.message, 'err');
+    } else {
+      setRfidLoadError(false);
+      setRfidByStudent(Object.fromEntries((cards.data || []).map(card => [String(card.student_id), card])));
+    }
     setLoaded(true);
     setStatus('ready');
-    return data || [];
+    return students.data || [];
   }, []);
 
   /* Mulai: muat data, lalu dukung ?new=1 dan ?id=123 (tautan dari dashboard) */
@@ -160,14 +173,15 @@ export default function SiswaPage() {
               {COLS.map(([k, l]) => (
                 <th key={k} data-sort={k} data-dir={sort.k === k ? sort.d : undefined} onClick={() => onSort(k)}>{l}</th>
               ))}
+              <th>Data Kartu</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={6} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={7} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
             ) : !loaded ? (
-              <tr><td colSpan={6} className="empty">Memuat data…</td></tr>
+              <tr><td colSpan={7} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.slice(0, limit).map(s => {
                 const hp = tel(s.nomor_ponsel || s.nomor_ponsel_ayah || s.nomor_ponsel_ibu);
@@ -183,6 +197,7 @@ export default function SiswaPage() {
                     <td className="c-nk">{s.nama_kelas || '-'}</td>
                     <td className="c-prog">{s.pilihan_program_bimbel || '-'}</td>
                     <td className="c-date">{fmtDate(s.tanggal_pendaftaran)}</td>
+                    <td>{rfidLoadError ? <span className="muted">Tidak dapat dimuat</span> : rfidByStudent[String(s.id)]?.rfid_uid ? <><small>{rfidByStudent[String(s.id)].rfid_uid}</small><small className={rfidByStudent[String(s.id)].active ? 'pill ok' : 'pill bad'}>{rfidByStudent[String(s.id)].active ? 'Aktif' : 'Nonaktif'}</small></> : <span className="muted">Belum terdaftar</span>}</td>
                     <td className="c-act">
                       {hp ? (
                         <a className="icon-btn" href={`https://wa.me/62${hp.slice(1)}`} target="_blank" rel="noopener noreferrer" title="Hubungi lewat WhatsApp" aria-label={`WhatsApp ${s.nama_lengkap}`}>
@@ -195,7 +210,7 @@ export default function SiswaPage() {
               })
             ) : (
               <tr>
-                <td colSpan={6} className="empty">{all.length ? 'Tidak ada pelajar yang cocok dengan filter.' : 'Belum ada pelajar. Klik “Tambah pelajar” untuk memulai.'}</td>
+                <td colSpan={7} className="empty">{all.length ? 'Tidak ada pelajar yang cocok dengan filter.' : 'Belum ada pelajar. Klik “Tambah pelajar” untuk memulai.'}</td>
               </tr>
             )}
           </tbody>
@@ -209,6 +224,8 @@ export default function SiswaPage() {
         <SiswaDetail
           key={viewed.id}
           s={viewed}
+          rfid={rfidByStudent[String(viewed.id)] || null}
+          rfidLoadError={rfidLoadError}
           onClose={() => setViewId(null)}
           onEdit={() => {
             setViewId(null);

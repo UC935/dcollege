@@ -35,7 +35,7 @@ const Wa = ({ v }) => {
 };
 
 /* Tampilan review siswa: satu-satunya tempat tombol Edit & Hapus */
-export default function SiswaDetail({ s, onClose, onEdit, onDeleted }) {
+export default function SiswaDetail({ s, rfid, rfidLoadError, onClose, onEdit, onDeleted }) {
   const k = kelasOf(s);
   const fee = s.rincian_biaya || {};
   const plans = plansOf(s);
@@ -83,6 +83,7 @@ export default function SiswaDetail({ s, onClose, onEdit, onDeleted }) {
               <Item l="Tempat, tanggal lahir" v={ttl} />
               <Item l="Tinggi / berat" v={[s.tinggi_badan && s.tinggi_badan + ' cm', s.berat_badan && s.berat_badan + ' kg'].filter(Boolean).join(' / ')} />
               <Item l="Asal sekolah" v={s.asal_sekolah} />
+              <Item l="Kartu RFID" v={rfidLoadError ? 'Tidak dapat dimuat' : rfid?.rfid_uid ? `${rfid.rfid_uid} · ${rfid.active ? 'Aktif' : 'Nonaktif'}` : 'Belum terdaftar'} />
               <Item l="Nomor ponsel"><Wa v={s.nomor_ponsel} /></Item>
               <Item l="Instagram">
                 {s.instagram ? (

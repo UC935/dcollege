@@ -182,57 +182,59 @@ export default function RfidEnrollment({ onClose, onDone }) {
   }
 
   return (
-    <Modal className="dlg rfid-dlg" label="Tambah kartu RFID" onClose={cancelScan}>
-      <header className="fh">
-        <h2>Tambah kartu RFID</h2>
-        <button type="button" className="icon-btn" aria-label="Tutup" onClick={cancelScan}><Icon name="x" /></button>
-      </header>
-      <div className="fbody rfid-body">
-        <p className="muted">Pilih data Pelajar, Pengajar, atau Karyawan yang akan dihubungkan dengan kartu.</p>
-        <label>
-          Data orang
-          <select value={target} onChange={e => setTarget(e.target.value)} disabled={loading || busy || !!session}>
-            {people.map(p => (
-              <option key={p.key} value={p.key}>
-                {p.role === 'siswa' ? 'Pelajar' : p.role === 'pengajar' ? 'Pengajar' : 'Karyawan'} · {p.name}{p.detail ? ` · ${p.detail}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        {loading && <p className="muted">Memuat daftar orang…</p>}
-        {!loading && !people.length && <p className="muted">Belum ada data orang yang bisa dipilih.</p>}
-
-        <section className="rfid-method">
-          <h3>Scan UID dengan reader ESP32</h3>
-          <p className="muted">Klik Scan UID, lalu tap kartu yang belum terdaftar pada ESP32. Sesi berlaku selama 2 menit.</p>
-          <button type="button" className="btn" onClick={startScan} disabled={!selected || busy || loading || !!session}>
-            <Icon name="check" />{session ? 'Menunggu UID…' : 'Scan UID'}
-          </button>
-        </section>
-
-        <form className="rfid-method" onSubmit={assignManual}>
-          <h3>Masukkan UID secara manual</h3>
-          <p className="muted">Ketik UID kartu (angka 0–9 dan huruf A–F), lalu simpan.</p>
+    <Modal className="drawer" label="Tambah kartu RFID" onClose={cancelScan}>
+      <div className="df">
+        <header className="dh">
+          <h2>Tambah kartu RFID</h2>
+          <button type="button" className="icon-btn" aria-label="Tutup" onClick={cancelScan}><Icon name="x" /></button>
+        </header>
+        <div className="db rfid-drawer-body">
+          <p className="muted">Pilih data Pelajar, Pengajar, atau Karyawan yang akan dihubungkan dengan kartu.</p>
           <label>
-            UID kartu
-            <input value={uid} onChange={e => setUid(e.target.value)} placeholder="Contoh: 04A1B2C3D4" disabled={!selected || busy || !!session} />
+            Data orang
+            <select value={target} onChange={e => setTarget(e.target.value)} disabled={loading || busy || !!session}>
+              {people.map(p => (
+                <option key={p.key} value={p.key}>
+                  {p.role === 'siswa' ? 'Pelajar' : p.role === 'pengajar' ? 'Pengajar' : 'Karyawan'} · {p.name}{p.detail ? ` · ${p.detail}` : ''}
+                </option>
+              ))}
+            </select>
           </label>
-          <button type="submit" className="btn ghost" disabled={!selected || !uid.trim() || busy || !!session}>
-            {busy ? 'Menyimpan…' : 'Simpan UID'}
-          </button>
-        </form>
+          {loading && <p className="muted">Memuat daftar orang…</p>}
+          {!loading && !people.length && <p className="muted">Belum ada data orang yang bisa dipilih.</p>}
 
-        {status && <p role="status">{status}</p>}
-        {capturedUid && <p>UID terbaca: <b>{capturedUid}</b></p>}
-        {error && <p className="rfid-error" role="alert">{error}</p>}
+          <section className="rfid-method">
+            <h3>Scan UID dengan reader ESP32</h3>
+            <p className="muted">Klik Scan UID, lalu tap kartu yang belum terdaftar pada ESP32. Sesi berlaku selama 2 menit.</p>
+            <button type="button" className="btn" onClick={startScan} disabled={!selected || busy || loading || !!session}>
+              <Icon name="check" />{session ? 'Menunggu UID…' : 'Scan UID'}
+            </button>
+          </section>
+
+          <form className="rfid-method" onSubmit={assignManual}>
+            <h3>Masukkan UID secara manual</h3>
+            <p className="muted">Ketik UID kartu (angka 0–9 dan huruf A–F), lalu simpan.</p>
+            <label>
+              UID kartu
+              <input value={uid} onChange={e => setUid(e.target.value)} placeholder="Contoh: 04A1B2C3D4" disabled={!selected || busy || !!session} />
+            </label>
+            <button type="submit" className="btn ghost" disabled={!selected || !uid.trim() || busy || !!session}>
+              {busy ? 'Menyimpan…' : 'Simpan UID'}
+            </button>
+          </form>
+
+          {status && <p role="status">{status}</p>}
+          {capturedUid && <p>UID terbaca: <b>{capturedUid}</b></p>}
+          {error && <p className="rfid-error" role="alert">{error}</p>}
+        </div>
+        <footer className="dfoot">
+          {session && capturedUid && error && (
+            <button type="button" className="btn" disabled={busy} onClick={() => completeScannedUid(session.id)}>Coba simpan lagi</button>
+          )}
+          {session && <button type="button" className="btn ghost" disabled={busy} onClick={cancelScan}>Batalkan sesi</button>}
+          <button type="button" className="btn ghost" onClick={cancelScan}>Tutup</button>
+        </footer>
       </div>
-      <footer className="ff">
-        {session && capturedUid && error && (
-          <button type="button" className="btn" disabled={busy} onClick={() => completeScannedUid(session.id)}>Coba simpan lagi</button>
-        )}
-        {session && <button type="button" className="btn ghost" disabled={busy} onClick={cancelScan}>Batalkan sesi</button>}
-        <button type="button" className="btn ghost" onClick={cancelScan}>Tutup</button>
-      </footer>
     </Modal>
   );
 }

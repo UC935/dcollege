@@ -246,7 +246,6 @@ export default function Dashboard() {
             <div>
               <h2>Pendaftaran &amp; Pendapatan</h2>
               <small>{chart ? `${chart.range} · ${chart.total} pendaftar · ${rupiah(chart.income)}` : ''}</small>
-              <small>Pendapatan dihitung dari rincian biaya pada tanggal pendaftaran.</small>
             </div>
             <div className="seg" role="group" aria-label="Rentang waktu grafik">
               {[['day', 'Hari'], ['month', 'Bulan'], ['year', 'Tahun']].map(([m, l]) => (
