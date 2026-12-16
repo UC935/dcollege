@@ -5,6 +5,7 @@ import Icon from './Icon';
 import { db, fetchAll } from '@/lib/supabase';
 import { KELAS, NAV, TABLE, hasDraft } from '@/lib/constants';
 import { fmtDate, kelasOf, rupiah } from '@/lib/format';
+import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/lib/attendance';
 import { toast } from '@/lib/ui';
 
 const ym = d => d.getFullYear() * 12 + d.getMonth();
@@ -60,29 +61,63 @@ function makeBuckets(mode, dates) {
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [people, setPeople] = useState(null);
+  const [peopleFailed, setPeopleFailed] = useState(false);
+  const [attendance, setAttendance] = useState(null);
+  const [attendanceFailed, setAttendanceFailed] = useState(false);
   const [mode, setMode] = useState('month');
   const [today, setToday] = useState('');
   const [draft, setDraft] = useState(false);
 
   useEffect(() => {
     setDraft(hasDraft());
-    setToday(new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    setToday(new Date(`${todayStr()}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
     let alive = true;
     (async () => {
-      const { data, error } = await fetchAll(() =>
-        db
-          .from(TABLE)
-          .select('id,nama_lengkap,tingkat_kelas,tingkat_kelas_label,pilihan_program_bimbel,tanggal_pendaftaran,rincian_biaya,nomor_ponsel,nomor_ponsel_ayah,nomor_ponsel_ibu')
-          .is('deleted_at', null)
-          .order('id', { ascending: false }),
-      );
+      const [students, roster, dailyAttendance] = await Promise.all([
+        fetchAll(() =>
+          db
+            .from(TABLE)
+            .select('id,nama_lengkap,tingkat_kelas,tingkat_kelas_label,pilihan_program_bimbel,tanggal_pendaftaran,rincian_biaya,nomor_ponsel,nomor_ponsel_ayah,nomor_ponsel_ibu')
+            .is('deleted_at', null)
+            .order('id', { ascending: false }),
+        ),
+        fetchAll(() =>
+          db
+            .from('users')
+            .select('id,nama,role,active,kode_pengajar,posisi,unit_kerja,mata_pelajaran')
+            .in('role', ['siswa', 'pengajar', 'karyawan'])
+            .order('nama')
+            .order('id'),
+        ),
+        fetchAll(() =>
+          db
+            .from('attendances')
+            .select('id,user_id,checkin_at,checkin_status,checkout_at,checkout_status,users(nama,role),shifts(nama_shift)')
+            .eq('date', todayStr())
+            .order('checkin_at', { ascending: false })
+            .order('id'),
+        ),
+      ]);
       if (!alive) return;
-      if (error) {
-        toast('Gagal memuat data: ' + error.message, 'err');
+      if (students.error) {
+        toast('Gagal memuat ringkasan pelajar: ' + students.error.message, 'err');
         setFailed(true);
-        return;
+      } else {
+        setData(students.data);
       }
-      setData(data);
+      if (roster.error) {
+        toast('Gagal memuat pengajar dan karyawan: ' + roster.error.message, 'err');
+        setPeopleFailed(true);
+      } else {
+        setPeople(roster.data);
+      }
+      if (dailyAttendance.error) {
+        toast('Gagal memuat absensi hari ini: ' + dailyAttendance.error.message, 'err');
+        setAttendanceFailed(true);
+      } else {
+        setAttendance(dailyAttendance.data);
+      }
     })();
     return () => {
       alive = false;
@@ -125,6 +160,15 @@ export default function Dashboard() {
     return { bars, max: Math.max(...bars.map(x => x.n), 1), total: bars.reduce((a, x) => a + x.n, 0), range: b.range };
   }, [d, mode]);
 
+  const activePeople = people?.filter(person => person.active) || [];
+  const teachingStaff = activePeople.filter(person => person.role === 'pengajar');
+  const employees = activePeople.filter(person => person.role === 'karyawan');
+  const activeIds = new Set(activePeople.map(person => person.id));
+  const presentIds = new Set((attendance || []).filter(record => activeIds.has(record.user_id)).map(record => record.user_id));
+  const presentCount = presentIds.size;
+  const lateCount = attendance?.filter(record => record.checkin_status === 'late').length;
+  const absentCount = people ? Math.max(activePeople.length - presentCount, 0) : null;
+
   return (
     <>
       <div className="head">
@@ -165,6 +209,27 @@ export default function Dashboard() {
               </div>
             ))
           : !failed && [0, 1, 2, 3].map(i => <div className="card skel" key={i} />)}
+        {people
+          ? [
+              ['Pengajar aktif', teachingStaff.length, `${people.filter(person => person.role === 'pengajar' && !person.active).length} nonaktif`],
+              ['Karyawan aktif', employees.length, `${people.filter(person => person.role === 'karyawan' && !person.active).length} nonaktif`],
+            ].map(([label, value, note]) => (
+              <div className="card stat" key={label}>
+                <span>{label}</span><b>{value}</b><small>{note}</small>
+              </div>
+            ))
+          : !peopleFailed && [0, 1].map(i => <div className="card skel" key={`people-${i}`} />)}
+        {attendance
+          ? [
+              ['Hadir hari ini', presentCount, `${attendance.length} catatan absensi`],
+              ['Belum hadir', absentCount, 'pengguna aktif'],
+              ['Terlambat', lateCount, 'check-in hari ini'],
+            ].map(([label, value, note]) => (
+              <div className="card stat" key={label}>
+                <span>{label}</span><b>{value}</b><small>{note}</small>
+              </div>
+            ))
+          : !attendanceFailed && [0, 1, 2].map(i => <div className="card skel" key={`attendance-${i}`} />)}
       </section>
 
       <section className="panels">
@@ -211,6 +276,66 @@ export default function Dashboard() {
               <p className="muted">Belum ada pendaftar.</p>
             ) : null}
           </div>
+        </div>
+
+        <div className="card">
+          <div className="ch">
+            <div>
+              <h2>Pengajar aktif</h2>
+              <small>{people ? `${teachingStaff.length} orang` : peopleFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
+            </div>
+            <Link className="btn ghost" href="/pengajar">Kelola</Link>
+          </div>
+          {teachingStaff.slice(0, 5).map(person => (
+            <div className="li" key={person.id}>
+              <span className="av">{(person.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
+              <div><b>{person.nama || '-'}</b><small>{[person.kode_pengajar, ...(person.mata_pelajaran || [])].filter(Boolean).join(' · ') || 'Belum ada detail pengajar'}</small></div>
+            </div>
+          ))}
+          {people && !teachingStaff.length && <p className="muted">Belum ada pengajar aktif.</p>}
+          {people && teachingStaff.length > 5 && <Link className="more" href="/pengajar">Lihat semua pengajar</Link>}
+        </div>
+
+        <div className="card">
+          <div className="ch">
+            <div>
+              <h2>Karyawan aktif</h2>
+              <small>{people ? `${employees.length} orang` : peopleFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
+            </div>
+            <Link className="btn ghost" href="/karyawan">Kelola</Link>
+          </div>
+          {employees.slice(0, 5).map(person => (
+            <div className="li" key={person.id}>
+              <span className="av">{(person.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
+              <div><b>{person.nama || '-'}</b><small>{[person.posisi, person.unit_kerja].filter(Boolean).join(' · ') || 'Belum ada posisi atau unit kerja'}</small></div>
+            </div>
+          ))}
+          {people && !employees.length && <p className="muted">Belum ada karyawan aktif.</p>}
+          {people && employees.length > 5 && <Link className="more" href="/karyawan">Lihat semua karyawan</Link>}
+        </div>
+
+        <div className="card">
+          <div className="ch">
+            <div>
+              <h2>Absensi hari ini</h2>
+              <small>{attendance ? `${attendance.length} catatan` : attendanceFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
+            </div>
+            <Link className="btn ghost" href="/absensi/laporan">Laporan</Link>
+          </div>
+          {attendance?.slice(0, 6).map(record => (
+            <div className="li dash-attendance" key={record.id}>
+              <span className="av">{(record.users?.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
+              <div>
+                <b>{record.users?.nama || '-'}</b>
+                <small>{[ROLE_LABEL[record.users?.role] || record.users?.role, record.shifts?.nama_shift].filter(Boolean).join(' · ')}</small>
+              </div>
+              <div className="dash-attendance-times">
+                <span>{hhmm(record.checkin_at) || '-'}{record.checkin_status ? ` · ${IN_LABEL[record.checkin_status] || record.checkin_status}` : ''}</span>
+                <small>{record.checkout_at ? `Pulang ${hhmm(record.checkout_at)}` : 'Belum pulang'}</small>
+              </div>
+            </div>
+          ))}
+          {attendance && !attendance.length && <p className="muted">Belum ada absensi hari ini.</p>}
         </div>
 
         <div className="card">

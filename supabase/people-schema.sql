@@ -2,10 +2,17 @@
 alter table public.users
   add column if not exists student_id text,
   add column if not exists kode_pengajar text,
+  add column if not exists nomor_identitas text,
+  add column if not exists jenis_kelamin text,
+  add column if not exists tanggal_lahir date,
+  add column if not exists email text,
   add column if not exists nomor_ponsel text,
   add column if not exists alamat text,
+  add column if not exists pendidikan_terakhir text,
+  add column if not exists tanggal_mulai date,
   add column if not exists mata_pelajaran text[] not null default '{}',
-  add column if not exists posisi text;
+  add column if not exists posisi text,
+  add column if not exists unit_kerja text;
 
 alter table public.users
   alter column rfid_uid drop not null;

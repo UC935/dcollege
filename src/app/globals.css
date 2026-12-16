@@ -165,6 +165,16 @@ button.nav{width:100%;border:0;background:none;font:inherit;text-align:left;curs
 .ac mark{background:none;color:inherit;font-weight:700}
 .dfoot .hint{margin-right:auto;align-self:center}
 .btn[data-draft]::after{content:"Draf";font-size:11px;padding:1px 7px;border-radius:99px;background:var(--on-inv);color:var(--inv)}
+.subject-picker{min-width:0;margin:0;padding:12px;border:1px solid var(--line2);border-radius:10px}
+.subject-picker legend{padding:0 6px;font-size:13px;color:var(--mu)}
+.subject-picker>p{margin:0 0 8px;font-size:12px}
+.subject-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.subject-options label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;color:var(--tx);font-size:13px;cursor:pointer}
+.subject-options label:hover{background:var(--s2)}
+.subject-options input{flex:none}
+.dash-attendance-times{text-align:right;font-size:12px}
+.dash-attendance-times span,.dash-attendance-times small{display:block}
+.dash-attendance-times span{white-space:nowrap}
 
 /* ---- Filter popup + rencana tes rows ---- */
 #fOpen b,.fs h4 b{background:var(--inv);color:var(--on-inv);border-radius:99px;font-size:11px;min-width:18px;padding:1px 6px;text-align:center;font-weight:600}
@@ -198,7 +208,7 @@ dialog.fdlg[open]{display:flex}
 .opts p{padding:6px 8px}
 .dr2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dr2 label{display:grid;gap:4px;font-size:12px;color:var(--mu)}
-@media(max-width:640px){.fbody{grid-template-columns:1fr}.ff .btn{flex:1}}
+@media(max-width:640px){.fbody{grid-template-columns:1fr}.ff .btn{flex:1}.subject-options{grid-template-columns:1fr}}
 .plan{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .plan-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:500}
 .plan-h .icon-btn{width:28px;height:28px}

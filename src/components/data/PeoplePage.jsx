@@ -4,6 +4,7 @@ import Icon from '../Icon';
 import Modal from '../Modal';
 import { db, fetchAll } from '@/lib/supabase';
 import { ask, toast } from '@/lib/ui';
+import { OPT } from '@/lib/siswa-config';
 
 const SUBJECTS = [
   'Matematika',
@@ -37,8 +38,8 @@ export default function PeoplePage({ role, title }) {
         .from('users')
         .select(
           role === 'pengajar'
-            ? 'id,nama,role,kode_pengajar,nomor_ponsel,alamat,mata_pelajaran,active'
-            : 'id,nama,role,nomor_ponsel,alamat,posisi,active',
+            ? 'id,nama,role,kode_pengajar,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,mata_pelajaran,active'
+            : 'id,nama,role,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,posisi,unit_kerja,active',
         )
         .eq('role', role)
         .order('nama')
@@ -69,9 +70,16 @@ export default function PeoplePage({ role, title }) {
       const searchable = [
         p.nama,
         p.kode_pengajar,
+        p.nomor_identitas,
+        p.jenis_kelamin,
+        p.tanggal_lahir,
+        p.email,
         p.nomor_ponsel,
         p.alamat,
+        p.pendidikan_terakhir,
+        p.tanggal_mulai,
         p.posisi,
+        p.unit_kerja,
         ...(p.mata_pelajaran || []),
       ];
       return !needle || searchable.join(' ').toLowerCase().includes(needle);
@@ -83,18 +91,28 @@ export default function PeoplePage({ role, title }) {
     const form = new FormData(e.currentTarget);
     const nama = String(form.get('nama') || '').trim();
     if (!nama) return toast('Nama wajib diisi', 'err');
+    const mataPelajaran = form.getAll('mata_pelajaran').map(String);
     const payload = {
       nama,
       role,
-      active: editing?.id ? editing.active : true,
+      active: form.get('active') === 'true',
+      nomor_identitas: String(form.get('nomor_identitas') || '').trim() || null,
+      jenis_kelamin: String(form.get('jenis_kelamin') || '').trim() || null,
+      tanggal_lahir: String(form.get('tanggal_lahir') || '') || null,
+      email: String(form.get('email') || '').trim().toLowerCase() || null,
       nomor_ponsel: String(form.get('nomor_ponsel') || '').trim() || null,
       alamat: String(form.get('alamat') || '').trim() || null,
+      pendidikan_terakhir: String(form.get('pendidikan_terakhir') || '').trim() || null,
+      tanggal_mulai: String(form.get('tanggal_mulai') || '') || null,
       ...(role === 'pengajar'
         ? {
             kode_pengajar: String(form.get('kode_pengajar') || '').trim() || null,
-            mata_pelajaran: form.getAll('mata_pelajaran').map(String),
+            mata_pelajaran: mataPelajaran,
           }
-        : { posisi: String(form.get('posisi') || '').trim() || null }),
+        : {
+            posisi: String(form.get('posisi') || '').trim() || null,
+            unit_kerja: String(form.get('unit_kerja') || '').trim() || null,
+          }),
     };
     setSaving(true);
     const { error } = editing?.id
@@ -107,11 +125,11 @@ export default function PeoplePage({ role, title }) {
     await load();
   }
 
-  async function deactivate(person) {
-    if (!(await ask(`Nonaktifkan ${person.nama}?`))) return;
-    const { error } = await db.from('users').update({ active: false }).eq('id', person.id);
+  async function setActive(person, active) {
+    if (!active && !(await ask(`Nonaktifkan ${person.nama}?`))) return;
+    const { error } = await db.from('users').update({ active }).eq('id', person.id);
     if (error) return toast(error.message, 'err');
-    toast(`${title} dinonaktifkan`);
+    toast(active ? `${title} diaktifkan` : `${title} dinonaktifkan`);
     await load();
   }
 
@@ -141,7 +159,7 @@ export default function PeoplePage({ role, title }) {
           <Icon name="search" />
           <input
             type="search"
-            placeholder={role === 'pengajar' ? 'Cari nama, kode, ponsel, atau mata pelajaran…' : 'Cari nama, ponsel, alamat, atau posisi…'}
+            placeholder="Cari nama, identitas, kontak, atau detail pekerjaan…"
             aria-label={`Cari ${title.toLowerCase()}`}
             value={qInput}
             onChange={e => setQInput(e.target.value)}
@@ -155,26 +173,40 @@ export default function PeoplePage({ role, title }) {
             <tr>
               <th>Nama Lengkap</th>
               {role === 'pengajar' && <th>Kode Pengajar</th>}
+              <th>NIK / Identitas</th>
+              <th>Jenis Kelamin</th>
+              <th>Tanggal Lahir</th>
+              <th>Email</th>
               <th>No. Ponsel</th>
               <th>Alamat</th>
+              <th>Pendidikan</th>
+              <th>Tanggal Mulai</th>
               <th>{role === 'pengajar' ? 'Mata Pelajaran yang Diajar' : 'Posisi'}</th>
+              {role === 'karyawan' && <th>Unit Kerja</th>}
               <th>Status</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={role === 'pengajar' ? 7 : 6} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={13} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
             ) : status === 'loading' ? (
-              <tr><td colSpan={role === 'pengajar' ? 7 : 6} className="empty">Memuat data…</td></tr>
+              <tr><td colSpan={13} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.map(person => (
                 <tr key={person.id}>
                   <td className="c-name"><b>{person.nama || '-'}</b></td>
                   {role === 'pengajar' && <td className="c-nk">{person.kode_pengajar || '-'}</td>}
+                  <td>{person.nomor_identitas || '-'}</td>
+                  <td>{person.jenis_kelamin || '-'}</td>
+                  <td>{person.tanggal_lahir || '-'}</td>
+                  <td>{person.email || '-'}</td>
                   <td className="c-nk">{person.nomor_ponsel || '-'}</td>
                   <td>{person.alamat || '-'}</td>
+                  <td>{person.pendidikan_terakhir || '-'}</td>
+                  <td>{person.tanggal_mulai || '-'}</td>
                   <td>{role === 'pengajar' ? (person.mata_pelajaran || []).join(', ') || '-' : person.posisi || '-'}</td>
+                  {role === 'karyawan' && <td>{person.unit_kerja || '-'}</td>}
                   <td className="c-kelas">
                     <span className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Tidak aktif'}</span>
                   </td>
@@ -182,17 +214,20 @@ export default function PeoplePage({ role, title }) {
                     <button type="button" className="icon-btn" aria-label={`Edit ${person.nama}`} onClick={() => setEditing(person)}>
                       <Icon name="edit" />
                     </button>
-                    {person.active && (
-                      <button type="button" className="icon-btn" aria-label={`Nonaktifkan ${person.nama}`} onClick={() => deactivate(person)}>
-                        <Icon name="trash" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`${person.active ? 'Nonaktifkan' : 'Aktifkan'} ${person.nama}`}
+                      onClick={() => setActive(person, !person.active)}
+                    >
+                      <Icon name={person.active ? 'trash' : 'check'} />
+                    </button>
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={role === 'pengajar' ? 7 : 6} className="empty">
+                <td colSpan={13} className="empty">
                   {people.length ? `Tidak ada ${title.toLowerCase()} yang cocok.` : `Belum ada ${title.toLowerCase()}. Klik “Tambah ${title.toLowerCase()}” untuk memulai.`}
                 </td>
               </tr>
@@ -203,7 +238,7 @@ export default function PeoplePage({ role, title }) {
 
       {editing && (
         <Modal className="drawer" label={`${editing.id ? 'Edit' : 'Tambah'} ${title.toLowerCase()}`} onClose={() => !saving && setEditing(null)}>
-          <form className="df" onSubmit={submit}>
+          <form className="df" onSubmit={submit} key={editing.id || 'new'}>
             <header className="dh">
               <h2>{editing.id ? 'Edit' : 'Tambah'} {title.toLowerCase()}</h2>
               <button type="button" className="icon-btn" aria-label="Tutup" disabled={saving} onClick={() => setEditing(null)}>
@@ -223,26 +258,74 @@ export default function PeoplePage({ role, title }) {
                   </label>
                 )}
                 <label>
+                  NIK / nomor identitas
+                  <input name="nomor_identitas" defaultValue={editing.nomor_identitas || ''} disabled={saving} />
+                </label>
+                <label>
+                  Jenis kelamin
+                  <select name="jenis_kelamin" defaultValue={editing.jenis_kelamin || ''} disabled={saving}>
+                    <option value="">Pilih jenis kelamin</option>
+                    {OPT.jk.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Tanggal lahir
+                  <input name="tanggal_lahir" type="date" defaultValue={String(editing.tanggal_lahir || '').slice(0, 10)} disabled={saving} />
+                </label>
+                <label>
+                  Email
+                  <input name="email" type="email" defaultValue={editing.email || ''} placeholder="nama@email.com" disabled={saving} />
+                </label>
+                <label>
                   No. ponsel
                   <input name="nomor_ponsel" type="tel" defaultValue={editing.nomor_ponsel || ''} placeholder="08xx…" disabled={saving} />
+                </label>
+                <label>
+                  Pendidikan terakhir
+                  <select name="pendidikan_terakhir" defaultValue={editing.pendidikan_terakhir || ''} disabled={saving}>
+                    <option value="">Pilih pendidikan</option>
+                    {OPT.edu.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Tanggal mulai bekerja
+                  <input name="tanggal_mulai" type="date" defaultValue={String(editing.tanggal_mulai || '').slice(0, 10)} disabled={saving} />
+                </label>
+                <label>
+                  Status
+                  <select name="active" defaultValue={editing.id ? String(!!editing.active) : 'true'} disabled={saving}>
+                    <option value="true">Aktif</option>
+                    <option value="false">Tidak aktif</option>
+                  </select>
                 </label>
                 <label className="full">
                   Alamat
                   <textarea name="alamat" rows={3} defaultValue={editing.alamat || ''} disabled={saving} />
                 </label>
                 {role === 'pengajar' ? (
-                  <label className="full">
-                    Mata pelajaran yang diajar
-                    <select name="mata_pelajaran" multiple size={Math.min(SUBJECTS.length, 7)} defaultValue={editing.mata_pelajaran || []} disabled={saving} aria-describedby="subjects-hint">
-                      {SUBJECTS.map(subject => <option key={subject} value={subject}>{subject}</option>)}
-                    </select>
-                    <small id="subjects-hint">Pilih satu atau beberapa mata pelajaran. Gunakan Ctrl (Windows/Linux) atau Command (Mac) untuk memilih lebih dari satu.</small>
-                  </label>
+                  <fieldset className="full subject-picker" disabled={saving} aria-describedby="subjects-hint">
+                    <legend>Mata pelajaran yang diajar</legend>
+                    <p id="subjects-hint" className="muted">Centang semua mata pelajaran yang diajar.</p>
+                    <div className="subject-options">
+                      {SUBJECTS.map(subject => (
+                        <label key={subject}>
+                          <input name="mata_pelajaran" type="checkbox" value={subject} defaultChecked={(editing.mata_pelajaran || []).includes(subject)} />
+                          {subject}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 ) : (
-                  <label>
-                    Posisi
-                    <input name="posisi" defaultValue={editing.posisi || ''} disabled={saving} />
-                  </label>
+                  <>
+                    <label>
+                      Posisi / jabatan
+                      <input name="posisi" defaultValue={editing.posisi || ''} disabled={saving} />
+                    </label>
+                    <label>
+                      Unit kerja
+                      <input name="unit_kerja" defaultValue={editing.unit_kerja || ''} disabled={saving} />
+                    </label>
+                  </>
                 )}
               </div>
             </div>
