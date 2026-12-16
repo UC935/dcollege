@@ -14,9 +14,9 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
   const [cards, setCards] = useState([]);
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);
-  const [actionCard, setActionCard] = useState(null);
-  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState(null);
   const [uidDraft, setUidDraft] = useState('');
+  const [activeDraft, setActiveDraft] = useState(true);
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
@@ -49,22 +49,22 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
     return cards.filter(card => !needle || `${card.nama || ''} ${card.rfid_uid || ''}`.toLowerCase().includes(needle));
   }, [cards, query]);
 
-  async function saveUid(card) {
+  async function saveCard(card) {
     const uid = normalizeUid(uidDraft);
     if (!/^(?:[0-9A-F]{2}){2,16}$/.test(uid)) {
       toast('UID harus berupa 4–32 digit heksadesimal.', 'err');
       return;
     }
+    if (card.active && !activeDraft && !(await ask(`Nonaktifkan kartu ${card.rfid_uid} untuk ${card.nama}? Pengguna ini tidak dapat melakukan absensi sampai diaktifkan kembali.`))) return;
     setBusyId(card.id);
-    const { error } = await db.from('users').update({ rfid_uid: uid }).eq('id', card.id);
+    const { error } = await db.from('users').update({ rfid_uid: uid, active: activeDraft }).eq('id', card.id);
     setBusyId(null);
     if (error) {
       toast(error.code === '23505' ? 'UID kartu sudah dipakai orang lain.' : error.message, 'err');
       return;
     }
-    setActionCard(null);
-    setEditing(false);
-    toast('UID kartu diperbarui');
+    setSelected(null);
+    toast('Data kartu diperbarui');
     await load();
     onChanged?.();
   }
@@ -79,30 +79,15 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       return;
     }
     toast('UID kartu dilepas');
-    setActionCard(null);
+    setSelected(null);
     await load();
     onChanged?.();
   }
 
-  async function toggleActive(card) {
-    const active = !card.active;
-    if (!active && !(await ask(`Nonaktifkan kartu ${card.rfid_uid} untuk ${card.nama}? Pengguna ini tidak dapat melakukan absensi sampai diaktifkan kembali.`))) return;
-    setBusyId(card.id);
-    const { error } = await db.from('users').update({ active }).eq('id', card.id);
-    setBusyId(null);
-    if (error) {
-      toast(error.message, 'err');
-      return;
-    }
-    toast(active ? 'Kartu dan pengguna diaktifkan' : 'Kartu dan pengguna dinonaktifkan');
-    setActionCard(null);
-    await load();
-    onChanged?.();
-  }
-
-  function beginEdit() {
-    setEditing(true);
-    setUidDraft(actionCard?.rfid_uid || '');
+  function openCard(card) {
+    setSelected(card);
+    setUidDraft(card.rfid_uid || '');
+    setActiveDraft(!!card.active);
   }
 
   return (
@@ -119,98 +104,98 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
       <div className="tbl-wrap">
         <table className="tbl att">
           <thead>
-            <tr><th>Nama</th><th>Peran</th><th>UID kartu</th><th>Status</th><th>Aksi</th></tr>
+            <tr><th>Nama</th><th>Peran</th><th>UID kartu</th><th>Status kartu</th></tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={5} className="empty">Daftar kartu tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={4} className="empty">Daftar kartu tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
             ) : status === 'loading' ? (
-              <tr><td colSpan={5} className="empty">Memuat daftar kartu…</td></tr>
+              <tr><td colSpan={4} className="empty">Memuat daftar kartu…</td></tr>
             ) : rows.length ? (
-              rows.map(card => {
-                return (
-                  <tr key={card.id} data-id={card.id}>
+              rows.map(card => (
+                  <tr
+                    key={card.id}
+                    data-id={card.id}
+                    tabIndex={0}
+                    onClick={() => openCard(card)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && event.target === event.currentTarget) openCard(card);
+                    }}
+                  >
                     <td className="c-name"><b>{card.nama || '-'}</b></td>
                     <td className="c-kelas"><span className="pill">{ROLE_LABEL[card.role] || card.role || '-'}</span></td>
                     <td className="rfid-card-uid"><small>{card.rfid_uid}</small></td>
                     <td className="c-kelas"><span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span></td>
-                    <td className="rfid-card-actions">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={`Aksi kartu ${card.nama}`}
-                        disabled={!!busyId}
-                        onClick={() => {
-                          setActionCard(card);
-                          setEditing(false);
-                        }}
-                      >
-                        <Icon name="more" />
-                      </button>
-                    </td>
                   </tr>
-                );
-              })
+                ))
             ) : (
-              <tr><td colSpan={5} className="empty">{cards.length ? 'Tidak ada kartu yang cocok dengan pencarian.' : 'Belum ada kartu RFID terdaftar.'}</td></tr>
+              <tr><td colSpan={4} className="empty">{cards.length ? 'Tidak ada kartu yang cocok dengan pencarian.' : 'Belum ada kartu RFID terdaftar.'}</td></tr>
             )}
           </tbody>
         </table>
       </div>
-      {actionCard && (
+      {selected && (
         <Modal
-          className="dlg rfid-action-dlg"
-          label={`Aksi kartu ${actionCard.nama}`}
-          onClose={() => {
-            if (!busyId) {
-              setActionCard(null);
-              setEditing(false);
-            }
-          }}
+          className="drawer"
+          label={`Edit kartu ${selected.nama}`}
+          onClose={() => !busyId && setSelected(null)}
         >
-          <header className="fh">
-            <h2>{editing ? 'Edit UID Kartu' : 'Aksi Kartu'}</h2>
-            <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => setActionCard(null)}>
-              <Icon name="x" />
-            </button>
-          </header>
-          {editing ? (
-            <form
-              className="rfid-action-body"
-              onSubmit={event => {
-                event.preventDefault();
-                saveUid(actionCard);
-              }}
-            >
-              <p><b>{actionCard.nama}</b> · {ROLE_LABEL[actionCard.role] || actionCard.role}</p>
-              <label>
-                UID kartu
-                <input
-                  aria-label={`UID kartu ${actionCard.nama}`}
-                  value={uidDraft}
-                  onChange={event => setUidDraft(event.target.value)}
-                  disabled={busyId === actionCard.id}
-                  autoFocus
-                />
-              </label>
-              <footer className="ff">
-                <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => setEditing(false)}>Batal</button>
-                <button type="submit" className="btn" disabled={!!busyId}>
-                  {busyId === actionCard.id ? 'Menyimpan…' : 'Simpan UID'}
-                </button>
-              </footer>
-            </form>
-          ) : (
-            <div className="rfid-action-body">
-              <p><b>{actionCard.nama}</b> · {ROLE_LABEL[actionCard.role] || actionCard.role}</p>
-              <p className="muted">{actionCard.rfid_uid}</p>
-              <button type="button" className="btn ghost" onClick={beginEdit}>Edit UID</button>
-              <button type="button" className="btn ghost" disabled={!!busyId} onClick={() => toggleActive(actionCard)}>
-                {actionCard.active ? 'Nonaktifkan kartu' : 'Aktifkan kartu'}
+          <form
+            className="df"
+            onSubmit={event => {
+              event.preventDefault();
+              saveCard(selected);
+            }}
+          >
+            <header className="dh">
+              <div className="vh">
+                <span className="av lg">{(selected.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
+                <div>
+                  <h2>{selected.nama || '-'}</h2>
+                  <small>{ROLE_LABEL[selected.role] || selected.role}</small>
+                </div>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => setSelected(null)}>
+                <Icon name="x" />
               </button>
-              <button type="button" className="btn danger" disabled={!!busyId} onClick={() => removeUid(actionCard)}>Hapus UID</button>
+            </header>
+            <div className="db">
+              <section className="vsec">
+                <h3>Data kartu</h3>
+                <div className="fg">
+                  <label className="full">
+                    UID Kartu
+                    <input
+                      value={uidDraft}
+                      onChange={event => setUidDraft(event.target.value)}
+                      disabled={busyId === selected.id}
+                      autoFocus
+                      required
+                    />
+                  </label>
+                  <label className="full">
+                    Status kartu
+                    <select
+                      value={activeDraft ? 'active' : 'inactive'}
+                      onChange={event => setActiveDraft(event.target.value === 'active')}
+                      disabled={busyId === selected.id}
+                    >
+                      <option value="active">Aktif</option>
+                      <option value="inactive">Nonaktif</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
             </div>
-          )}
+            <footer className="dfoot">
+              <button type="button" className="btn ghost del" disabled={!!busyId} onClick={() => removeUid(selected)}>
+                <Icon name="trash" size={16} />Lepas UID
+              </button>
+              <button type="submit" className="btn" disabled={!!busyId}>
+                {busyId === selected.id ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            </footer>
+          </form>
         </Modal>
       )}
     </section>

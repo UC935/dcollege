@@ -47,7 +47,7 @@ supabase/               SQL migrasi + keamanan (RLS)
 6. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
 7. Menu **Absensi → Data Kartu** dapat mengubah UID, melepas kartu tanpa menghapus riwayat, atau menonaktifkan/mengaktifkan pengguna untuk absensi.
 
-Dashboard menampilkan ringkasan pelajar aktif, pengajar, karyawan, absensi hari ini, serta grafik **Pendaftaran & Pendapatan** dengan rincian harian, bulanan, dan tahunan dari seluruh riwayat pendaftaran. Pendapatan grafik dijumlahkan dari `rincian_biaya.total` berdasarkan tanggal pendaftaran, bukan catatan pembayaran yang diterima. Menu **Data Anggota** berisi Pelajar, Pengajar, dan Karyawan.
+Dashboard menampilkan ringkasan pelajar aktif, pengajar, karyawan, absensi hari ini, serta grafik **Pendaftaran & Pendapatan** dengan detail pendapatan saat bar di-hover dan rentang harian, bulanan, serta seluruh tahun riwayat pendaftaran. Pendapatan grafik dijumlahkan dari `rincian_biaya.total` berdasarkan tanggal pendaftaran, bukan catatan pembayaran yang diterima. Menu **Data Anggota** berisi Pelajar, Pengajar, dan Karyawan.
 
 ## Menambah halaman/menu
 1. Buat `src/app/(app)/jadwal/page.jsx`:

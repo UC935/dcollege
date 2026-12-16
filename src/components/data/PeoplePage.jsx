@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../Icon';
 import Modal from '../Modal';
 import { db, fetchAll } from '@/lib/supabase';
-import { ask, toast } from '@/lib/ui';
+import { toast } from '@/lib/ui';
 import { OPT } from '@/lib/siswa-config';
 
 const SUBJECTS = [
@@ -125,14 +125,6 @@ export default function PeoplePage({ role, title }) {
     await load();
   }
 
-  async function setActive(person, active) {
-    if (!active && !(await ask(`Nonaktifkan ${person.nama}?`))) return;
-    const { error } = await db.from('users').update({ active }).eq('id', person.id);
-    if (error) return toast(error.message, 'err');
-    toast(active ? `${title} diaktifkan` : `${title} dinonaktifkan`);
-    await load();
-  }
-
   return (
     <>
       <div className="head">
@@ -184,17 +176,24 @@ export default function PeoplePage({ role, title }) {
               <th>{role === 'pengajar' ? 'Mata Pelajaran yang Diajar' : 'Posisi'}</th>
               {role === 'karyawan' && <th>Unit Kerja</th>}
               <th>Status</th>
-              <th></th>
             </tr>
           </thead>
           <tbody>
             {status === 'error' ? (
-              <tr><td colSpan={13} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
+              <tr><td colSpan={12} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
             ) : status === 'loading' ? (
-              <tr><td colSpan={13} className="empty">Memuat data…</td></tr>
+              <tr><td colSpan={12} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.map(person => (
-                <tr key={person.id}>
+                <tr
+                  key={person.id}
+                  data-id={person.id}
+                  tabIndex={0}
+                  onClick={() => setEditing(person)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && event.target === event.currentTarget) setEditing(person);
+                  }}
+                >
                   <td className="c-name"><b>{person.nama || '-'}</b></td>
                   {role === 'pengajar' && <td className="c-nk">{person.kode_pengajar || '-'}</td>}
                   <td>{person.nomor_identitas || '-'}</td>
@@ -210,24 +209,11 @@ export default function PeoplePage({ role, title }) {
                   <td className="c-kelas">
                     <span className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Tidak aktif'}</span>
                   </td>
-                  <td className="c-act">
-                    <button type="button" className="icon-btn" aria-label={`Edit ${person.nama}`} onClick={() => setEditing(person)}>
-                      <Icon name="edit" />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`${person.active ? 'Nonaktifkan' : 'Aktifkan'} ${person.nama}`}
-                      onClick={() => setActive(person, !person.active)}
-                    >
-                      <Icon name={person.active ? 'trash' : 'check'} />
-                    </button>
-                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={13} className="empty">
+                <td colSpan={12} className="empty">
                   {people.length ? `Tidak ada ${title.toLowerCase()} yang cocok.` : `Belum ada ${title.toLowerCase()}. Klik “Tambah ${title.toLowerCase()}” untuk memulai.`}
                 </td>
               </tr>

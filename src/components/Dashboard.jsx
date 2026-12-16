@@ -50,7 +50,7 @@ function makeBuckets(mode, dates) {
     };
   }
   const y = t.getFullYear();
-  const from = dates.length ? Math.min(y, ...dates.map(d => d.getFullYear())) : y;
+  const from = dates.reduce((earliest, date) => Math.min(earliest, date.getFullYear()), y);
   return {
     keyOf: d => d.getFullYear(),
     range: from === y ? String(y) : `${from} – ${y}`,
@@ -262,20 +262,6 @@ export default function Dashboard() {
                   <u style={{ height: `${(x.n / chart.max) * 82}%` }} />
                 </i>
                 <span>{x.label || '\u00a0'}</span>
-              </div>
-            ))}
-          </div>
-          <div className="registration-details" aria-label="Rincian pendaftaran dan pendapatan">
-            <div className="registration-detail heading">
-              <b>{mode === 'day' ? 'Tanggal' : mode === 'month' ? 'Bulan' : 'Tahun'}</b>
-              <b>Pendaftar</b>
-              <b>Pendapatan</b>
-            </div>
-            {chart?.bars.map(row => (
-              <div className="registration-detail" key={row.key}>
-                <span>{row.full}</span>
-                <span>{row.n}</span>
-                <span>{rupiah(row.income)}</span>
               </div>
             ))}
           </div>
