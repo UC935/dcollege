@@ -13,7 +13,7 @@ export const hasDraft = () => {
   }
 };
 
-/* icon = nama ikon di components/Icon.jsx. Tanpa href = tampil sebagai "Segera". */
+/* icon = nama ikon di components/ui/Icon.jsx. Tanpa href = tampil sebagai "Segera". */
 export const NAV = [
   { id: 'dashboard', label: 'Dashboard', href: '/', icon: 'grid' },
   {

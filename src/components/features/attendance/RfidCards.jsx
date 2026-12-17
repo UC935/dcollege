@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/ui/Icon';
+import DataTable from '@/components/crud/DataTable';
 import { db, fetchAll } from '@/services/supabase';
 import { ROLE_LABEL } from '@/services/attendance';
 import { ask, toast } from '@/services/ui-events';
@@ -49,6 +50,12 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
     const needle = query.trim().toLowerCase();
     return cards.filter(card => !needle || `${card.nama || ''} ${card.rfid_uid || ''}`.toLowerCase().includes(needle));
   }, [cards, query]);
+  const columns = useMemo(() => [
+    { key: 'nama', label: 'Nama', className: 'c-name', render: card => <b>{card.nama || '-'}</b> },
+    { key: 'role', label: 'Peran', className: 'c-kelas', render: card => <span className="pill">{ROLE_LABEL[card.role] || card.role || '-'}</span> },
+    { key: 'rfid_uid', label: 'UID kartu', className: 'rfid-card-uid', render: card => <small>{card.rfid_uid}</small> },
+    { key: 'active', label: 'Status kartu', className: 'c-kelas', render: card => <span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span> },
+  ], []);
 
   async function saveCard(card) {
     const uid = normalizeUid(uidDraft);
@@ -105,39 +112,17 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
           <Icon name="refresh" />
         </button>
       </header>
-      <div className="tbl-wrap">
-        <table className="tbl att">
-          <thead>
-            <tr><th>Nama</th><th>Peran</th><th>UID kartu</th><th>Status kartu</th></tr>
-          </thead>
-          <tbody>
-            {status === 'error' ? (
-              <tr><td colSpan={4} className="empty">Daftar kartu tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
-            ) : status === 'loading' ? (
-              <tr><td colSpan={4} className="empty">Memuat daftar kartu…</td></tr>
-            ) : rows.length ? (
-              rows.map(card => (
-                  <tr
-                    key={card.id}
-                    data-id={card.id}
-                    tabIndex={0}
-                    onClick={() => openCard(card)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter' && event.target === event.currentTarget) openCard(card);
-                    }}
-                  >
-                    <td className="c-name"><b>{card.nama || '-'}</b></td>
-                    <td className="c-kelas"><span className="pill">{ROLE_LABEL[card.role] || card.role || '-'}</span></td>
-                    <td className="rfid-card-uid"><small>{card.rfid_uid}</small></td>
-                    <td className="c-kelas"><span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span></td>
-                  </tr>
-                ))
-            ) : (
-              <tr><td colSpan={4} className="empty">{cards.length ? 'Tidak ada kartu yang cocok dengan pencarian.' : 'Belum ada kartu RFID terdaftar.'}</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        status={status}
+        emptyMessage={cards.length ? 'Tidak ada kartu yang cocok dengan pencarian.' : 'Belum ada kartu RFID terdaftar.'}
+        onRowClick={openCard}
+        wrapperClassName="tbl-wrap"
+        tableClassName="tbl att"
+        loadingMessage="Memuat daftar kartu…"
+        errorMessage="Daftar kartu tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang."
+      />
       {selected && (
         <Modal
           className="drawer"

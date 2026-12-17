@@ -1,20 +1,20 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/ui/Icon';
+import DataTable from '@/components/crud/DataTable';
+import { siswaConfig } from '@/config/siswa.config';
 import FilterDialog from './FilterDialog';
 import ImportDialog from './ImportDialog';
 import SiswaDetail from './SiswaDetail';
 import SiswaForm from './SiswaForm';
 import { db, fetchAll } from '@/services/supabase';
 import { KELAS, TABLE, hasDraft } from '@/lib/constants';
-import { collator, fmtDate, kelasOf, norm, tel } from '@/utils/format';
+import { collator, kelasOf, norm, tel } from '@/utils/format';
 import { exportXlsx } from '@/services/student-excel';
 import { SEKOLAH_JAMBI } from '@/utils/school-suggestions';
 import { PAGE } from '@/lib/student-config';
 import { emptyFilters, fCount, passes } from '@/utils/student-filters';
 import { toast } from '@/services/ui-events';
-
-const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 
 export default function SiswaPage() {
   const [all, setAll] = useState([]);
@@ -121,6 +121,33 @@ export default function SiswaPage() {
 
   const active = qInput || fCount(filters);
   const nFilter = fCount(filters);
+  const columns = useMemo(() => [
+    ...siswaConfig.columns,
+    {
+      key: 'rfid_uid',
+      label: 'Data Kartu',
+      sortable: false,
+      render: s => rfidLoadError
+        ? <span className="muted">Tidak dapat dimuat</span>
+        : rfidByStudent[String(s.id)]?.rfid_uid
+          ? <><small>{rfidByStudent[String(s.id)].rfid_uid}</small><small className={rfidByStudent[String(s.id)].active ? 'pill ok' : 'pill bad'}>{rfidByStudent[String(s.id)].active ? 'Aktif' : 'Nonaktif'}</small></>
+          : <span className="muted">Belum terdaftar</span>,
+    },
+    {
+      key: 'contact',
+      label: '',
+      className: 'c-act',
+      sortable: false,
+      render: s => {
+        const hp = tel(s.nomor_ponsel || s.nomor_ponsel_ayah || s.nomor_ponsel_ibu);
+        return hp ? (
+          <a className="icon-btn" href={`https://wa.me/62${hp.slice(1)}`} target="_blank" rel="noopener noreferrer" title="Hubungi lewat WhatsApp" aria-label={`WhatsApp ${s.nama_lengkap}`}>
+            <Icon name="chat" />
+          </a>
+        ) : null;
+      },
+    },
+  ], [rfidByStudent, rfidLoadError]);
   const reset = () => {
     setQInput('');
     setQ('');
@@ -166,56 +193,17 @@ export default function SiswaPage() {
         {active ? <button type="button" className="btn ghost" onClick={reset}>Reset</button> : null}
       </div>
 
-      <div className="card tbl-wrap">
-        <table className="tbl">
-          <thead>
-            <tr>
-              {COLS.map(([k, l]) => (
-                <th key={k} data-sort={k} data-dir={sort.k === k ? sort.d : undefined} onClick={() => onSort(k)}>{l}</th>
-              ))}
-              <th>Data Kartu</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {status === 'error' ? (
-              <tr><td colSpan={7} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
-            ) : !loaded ? (
-              <tr><td colSpan={7} className="empty">Memuat data…</td></tr>
-            ) : rows.length ? (
-              rows.slice(0, limit).map(s => {
-                const hp = tel(s.nomor_ponsel || s.nomor_ponsel_ayah || s.nomor_ponsel_ibu);
-                const k = kelasOf(s);
-                const open = () => setViewId(s.id);
-                return (
-                  <tr key={s.id} data-id={s.id} tabIndex={0} onClick={e => !e.target.closest('a') && open()} onKeyDown={e => e.key === 'Enter' && e.target === e.currentTarget && open()}>
-                    <td className="c-name">
-                      <b>{s.nama_lengkap || '-'}</b>
-                      <small>{s.no_registrasi ? <span className="reg">{s.no_registrasi}</span> : null}{s.asal_sekolah || ''}</small>
-                    </td>
-                    <td className="c-kelas">{k ? <span className="pill">{k}</span> : '-'}</td>
-                    <td className="c-nk">{s.nama_kelas || '-'}</td>
-                    <td className="c-prog">{s.pilihan_program_bimbel || '-'}</td>
-                    <td className="c-date">{fmtDate(s.tanggal_pendaftaran)}</td>
-                    <td>{rfidLoadError ? <span className="muted">Tidak dapat dimuat</span> : rfidByStudent[String(s.id)]?.rfid_uid ? <><small>{rfidByStudent[String(s.id)].rfid_uid}</small><small className={rfidByStudent[String(s.id)].active ? 'pill ok' : 'pill bad'}>{rfidByStudent[String(s.id)].active ? 'Aktif' : 'Nonaktif'}</small></> : <span className="muted">Belum terdaftar</span>}</td>
-                    <td className="c-act">
-                      {hp ? (
-                        <a className="icon-btn" href={`https://wa.me/62${hp.slice(1)}`} target="_blank" rel="noopener noreferrer" title="Hubungi lewat WhatsApp" aria-label={`WhatsApp ${s.nama_lengkap}`}>
-                          <Icon name="chat" />
-                        </a>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={7} className="empty">{all.length ? 'Tidak ada pelajar yang cocok dengan filter.' : 'Belum ada pelajar. Klik “Tambah pelajar” untuk memulai.'}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        rows={rows.slice(0, limit)}
+        status={status === 'error' ? 'error' : loaded ? 'ready' : 'loading'}
+        emptyMessage={all.length ? 'Tidak ada pelajar yang cocok dengan filter.' : 'Belum ada pelajar. Klik “Tambah pelajar” untuk memulai.'}
+        onRowClick={student => setViewId(student.id)}
+        sort={{ key: sort.k, direction: sort.d }}
+        onSort={onSort}
+        loadingMessage="Memuat data…"
+        errorMessage="Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang."
+      />
       {rows.length > limit && (
         <button type="button" className="btn ghost more" onClick={() => setLimit(l => l + PAGE)}>Tampilkan {Math.min(PAGE, rows.length - limit)} lagi</button>
       )}

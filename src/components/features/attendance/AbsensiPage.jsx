@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
+import DataTable from '@/components/crud/DataTable';
 import { db, fetchAll } from '@/services/supabase';
 import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/services/attendance';
 import { toast } from '@/services/ui-events';
@@ -105,6 +106,19 @@ export default function AbsensiPage() {
     setShift('all');
   };
   const filtered = qInput || role !== 'all' || shift !== 'all';
+  const attendanceColumns = [
+    { key: 'name', label: 'Nama', className: 'c-name', render: r => <><b>{r.users?.nama || '-'}</b><small>{r.users?.rfid_uid || ''}</small></> },
+    { key: 'role', label: 'Peran', className: 'c-kelas', render: r => r.users?.role ? <span className="pill">{ROLE_LABEL[r.users.role] || r.users.role}</span> : '-' },
+    { key: 'shift', label: 'Shift', className: 'c-nk', render: r => <>{r.shifts?.nama_shift || '-'}<small>{shiftRange(r.shifts)}</small></> },
+    { key: 'checkin', label: 'Masuk', className: 'c-prog', render: r => <><span className="lbl">Masuk </span><b className="tm">{hhmm(r.checkin_at) || '-'}</b>{r.checkin_status && <span className={pillIn(r.checkin_status)}>{IN_LABEL[r.checkin_status]}</span>}</> },
+    { key: 'checkout', label: 'Pulang', className: 'c-prog', render: r => r.checkout_at ? <><span className="lbl">Pulang </span><b className="tm">{hhmm(r.checkout_at)}</b>{r.checkout_status && <span className={pillOut(r.checkout_status)}>{OUT_LABEL[r.checkout_status]}</span>}</> : <span className="muted">Belum pulang</span> },
+    { key: 'duration', label: 'Durasi', className: 'c-nk', render: r => durasi(r.checkin_at, r.checkout_at) || '-' },
+  ];
+  const absentColumns = [
+    { key: 'nama', label: 'Nama', className: 'c-name', render: person => <b>{person.nama}</b> },
+    { key: 'role', label: 'Peran', className: 'c-kelas', render: person => <span className="pill">{ROLE_LABEL[person.role] || person.role}</span> },
+    { key: 'rfid_uid', label: 'UID kartu', className: 'c-nk', render: person => <small>{person.rfid_uid}</small> },
+  ];
 
   return (
     <>
@@ -168,86 +182,24 @@ export default function AbsensiPage() {
         {filtered ? <button type="button" className="btn ghost" onClick={reset}>Reset</button> : null}
       </div>
 
-      <div className="card tbl-wrap">
-        {tab === 'hadir' ? (
-          <table className="tbl att">
-            <thead>
-              <tr><th>Nama</th><th>Peran</th><th>Shift</th><th>Masuk</th><th>Pulang</th><th>Durasi</th></tr>
-            </thead>
-            <tbody>
-              {status === 'error' ? (
-                <tr><td colSpan={6} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
-              ) : status === 'loading' ? (
-                <tr><td colSpan={6} className="empty">Memuat data…</td></tr>
-              ) : d.rows.length ? (
-                d.rows.map(r => (
-                  <tr key={r.id} data-id={r.id}>
-                    <td className="c-name">
-                      <b>{r.users?.nama || '-'}</b>
-                      <small>{r.users?.rfid_uid || ''}</small>
-                    </td>
-                    <td className="c-kelas">{r.users?.role ? <span className="pill">{ROLE_LABEL[r.users.role] || r.users.role}</span> : '-'}</td>
-                    <td className="c-nk">
-                      {r.shifts?.nama_shift || '-'}
-                      <small>{shiftRange(r.shifts)}</small>
-                    </td>
-                    <td className="c-prog">
-                      <span className="lbl">Masuk </span>
-                      <b className="tm">{hhmm(r.checkin_at) || '-'}</b>
-                      {r.checkin_status && <span className={pillIn(r.checkin_status)}>{IN_LABEL[r.checkin_status]}</span>}
-                    </td>
-                    <td className="c-prog">
-                      <span className="lbl">Pulang </span>
-                      {r.checkout_at ? (
-                        <>
-                          <b className="tm">{hhmm(r.checkout_at)}</b>
-                          {r.checkout_status && <span className={pillOut(r.checkout_status)}>{OUT_LABEL[r.checkout_status]}</span>}
-                        </>
-                      ) : (
-                        <span className="muted">Belum pulang</span>
-                      )}
-                    </td>
-                    <td className="c-nk">{durasi(r.checkin_at, r.checkout_at) || '-'}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="empty">
-                    {empty
-                      ? 'Belum ada data. Jika tabel sudah berisi tetapi tidak muncul di sini, jalankan supabase/attendance-policies.sql di Supabase SQL Editor.'
-                      : records.length
-                        ? 'Tidak ada absensi yang cocok dengan filter.'
-                        : 'Belum ada yang absen pada tanggal ini.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        ) : (
-          <table className="tbl att">
-            <thead>
-              <tr><th>Nama</th><th>Peran</th><th>UID kartu</th></tr>
-            </thead>
-            <tbody>
-              {status === 'error' ? (
-                <tr><td colSpan={3} className="empty">Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
-              ) : status === 'loading' ? (
-                <tr><td colSpan={3} className="empty">Memuat data…</td></tr>
-              ) : d.absent.length ? (
-                d.absent.map(p => (
-                  <tr key={p.id} data-id={p.id}>
-                    <td className="c-name"><b>{p.nama}</b></td>
-                    <td className="c-kelas"><span className="pill">{ROLE_LABEL[p.role] || p.role}</span></td>
-                    <td className="c-nk"><small>{p.rfid_uid}</small></td>
-                  </tr>
-                ))
-              ) : (
-                <tr><td colSpan={3} className="empty">{people.length ? (filtered ? 'Tidak ada yang cocok dengan filter.' : 'Semua pengguna aktif sudah absen.') : 'Belum ada pengguna aktif.'}</td></tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <DataTable
+        columns={tab === 'hadir' ? attendanceColumns : absentColumns}
+        rows={tab === 'hadir' ? d.rows : d.absent}
+        status={status}
+        emptyMessage={tab === 'hadir'
+          ? empty
+            ? 'Belum ada data. Jika tabel sudah berisi tetapi tidak muncul di sini, jalankan supabase/attendance-policies.sql di Supabase SQL Editor.'
+            : records.length
+              ? 'Tidak ada absensi yang cocok dengan filter.'
+              : 'Belum ada yang absen pada tanggal ini.'
+          : people.length
+            ? filtered ? 'Tidak ada yang cocok dengan filter.' : 'Semua pengguna aktif sudah absen.'
+            : 'Belum ada pengguna aktif.'}
+        wrapperClassName="card tbl-wrap"
+        tableClassName="tbl att"
+        loadingMessage="Memuat data…"
+        errorMessage="Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang."
+      />
     </>
   );
 }
