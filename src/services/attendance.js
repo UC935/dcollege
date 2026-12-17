@@ -1,7 +1,7 @@
 /* Helper halaman Absensi. Zona waktu mengikuti server (TZ_OFFSET_MINUTES di API tap):
    WIB = 420, WITA = 480, WIT = 540. Ubah lewat NEXT_PUBLIC_TZ_OFFSET_MINUTES bila perlu. */
-import { loadXLSX } from './excel';
-import { toast } from './ui';
+import { loadXLSX } from '@/services/student-excel';
+import { toast } from '@/services/ui-events';
 
 export const TZ_OFFSET = Number(process.env.NEXT_PUBLIC_TZ_OFFSET_MINUTES ?? 420);
 

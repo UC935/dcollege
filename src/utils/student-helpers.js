@@ -1,5 +1,5 @@
-import { digits, num } from './format';
-import { FEES, OPT, PROGRAM_BY_KELAS, TEST, TEST_BY_KELAS, TEXT } from './siswa-config';
+import { digits, num } from '@/utils/format';
+import { FEES, OPT, PROGRAM_BY_KELAS, TEST, TEST_BY_KELAS, TEXT } from '@/lib/student-config';
 
 /* rencana_tes lama berupa satu objek, yang baru berupa array → selalu dibaca sebagai array */
 export function plansOf(s) {

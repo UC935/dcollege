@@ -1,18 +1,18 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
+import Icon from '@/components/ui/Icon';
 import FilterDialog from './FilterDialog';
 import ImportDialog from './ImportDialog';
 import SiswaDetail from './SiswaDetail';
 import SiswaForm from './SiswaForm';
-import { db, fetchAll } from '@/lib/supabase';
+import { db, fetchAll } from '@/services/supabase';
 import { KELAS, TABLE, hasDraft } from '@/lib/constants';
-import { collator, fmtDate, kelasOf, norm, tel } from '@/lib/format';
-import { exportXlsx } from '@/lib/excel';
-import { SEKOLAH_JAMBI } from '@/lib/sekolah';
-import { PAGE } from '@/lib/siswa-config';
-import { emptyFilters, fCount, passes } from '@/lib/siswa-filters';
-import { toast } from '@/lib/ui';
+import { collator, fmtDate, kelasOf, norm, tel } from '@/utils/format';
+import { exportXlsx } from '@/services/student-excel';
+import { SEKOLAH_JAMBI } from '@/utils/school-suggestions';
+import { PAGE } from '@/lib/student-config';
+import { emptyFilters, fCount, passes } from '@/utils/student-filters';
+import { toast } from '@/services/ui-events';
 
 const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 

@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db, fetchAll } from '@/lib/supabase';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db, fetchAll } from '@/services/supabase';
 import { TABLE } from '@/lib/constants';
-import { toast } from '@/lib/ui';
+import { toast } from '@/services/ui-events';
 
 async function postEnrollment(body) {
   const { data, error } = await db.auth.getSession();

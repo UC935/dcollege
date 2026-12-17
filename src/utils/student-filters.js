@@ -1,7 +1,7 @@
-import { KELAS } from './constants';
-import { collator, kelasOf, norm } from './format';
-import { OPT, TEST } from './siswa-config';
-import { FAS, fasOf, plansOf } from './siswa-helpers';
+import { KELAS } from '@/lib/constants';
+import { collator, kelasOf, norm } from '@/utils/format';
+import { OPT, TEST } from '@/lib/student-config';
+import { FAS, fasOf, plansOf } from '@/utils/student-helpers';
 
 /* ---- Definisi filter. Untuk menambah filter: tambahkan satu baris di FD.
    vals(s) = nilai(-nilai) milik siswa untuk filter tsb; fixed/order = urutan opsi. ---- */

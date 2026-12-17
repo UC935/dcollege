@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/supabase';
+import { db } from '@/services/supabase';
 
 // hanya izinkan tujuan berupa halaman lokal (cegah open redirect)
 const nextUrl = () => {

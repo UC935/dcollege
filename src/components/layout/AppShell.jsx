@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Icon from './Icon';
-import { db } from '@/lib/supabase';
+import Icon from '@/components/ui/Icon';
+import { db } from '@/services/supabase';
 import { NAV, isActive } from '@/lib/constants';
 import { getTheme, setTheme } from '@/lib/theme';
 

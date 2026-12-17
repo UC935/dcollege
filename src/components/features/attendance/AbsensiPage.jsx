@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Icon from '../Icon';
-import { db, fetchAll } from '@/lib/supabase';
-import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/ui';
+import Icon from '@/components/ui/Icon';
+import { db, fetchAll } from '@/services/supabase';
+import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/services/attendance';
+import { toast } from '@/services/ui-events';
 
 const SELECT =
   'id,user_id,shift_id,date,checkin_at,checkin_status,checkout_at,checkout_status,users(id,nama,role,rfid_uid),shifts(id,nama_shift,start_time,end_time)';

@@ -1,12 +1,12 @@
 'use client';
 import { useRef, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db } from '@/lib/supabase';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db } from '@/services/supabase';
 import { TABLE } from '@/lib/constants';
-import { blankStudent, downloadTemplate, loadXLSX, makePlan, mergeFees, parseSheet } from '@/lib/excel';
-import { schemaHint } from '@/lib/siswa-helpers';
-import { toast } from '@/lib/ui';
+import { blankStudent, downloadTemplate, loadXLSX, makePlan, mergeFees, parseSheet } from '@/services/student-excel';
+import { schemaHint } from '@/utils/student-helpers';
+import { toast } from '@/services/ui-events';
 
 const Head = ({ t, onClose, disabled }) => (
   <header className="ih">

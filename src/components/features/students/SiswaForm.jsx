@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import Autocomplete from '../Autocomplete';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db } from '@/lib/supabase';
+import Autocomplete from '@/components/ui/Autocomplete';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db } from '@/services/supabase';
 import { DRAFT_KEY, KELAS, TABLE } from '@/lib/constants';
-import { fmtNum, fmtPhone, kelasOf, num, rupiah, tel } from '@/lib/format';
-import { FEES, OPT, TEST } from '@/lib/siswa-config';
-import { allowedTests, buildPayload, cleanPlans, emptyPlan, insta, plansOf, programList, schemaHint } from '@/lib/siswa-helpers';
-import { toast } from '@/lib/ui';
+import { fmtNum, fmtPhone, kelasOf, num, rupiah, tel } from '@/utils/format';
+import { FEES, OPT, TEST } from '@/lib/student-config';
+import { allowedTests, buildPayload, cleanPlans, emptyPlan, insta, plansOf, programList, schemaHint } from '@/utils/student-helpers';
+import { toast } from '@/services/ui-events';
 
 const TABS = [['siswa', 'Pelajar'], ['ortu', 'Orang tua'], ['program', 'Program & biaya'], ['kelas', 'Kelas & fasilitas']];
 const PHONES = ['nomor_ponsel', 'nomor_ponsel_ayah', 'nomor_ponsel_ibu'];

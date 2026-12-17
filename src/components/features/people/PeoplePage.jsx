@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db, fetchAll } from '@/lib/supabase';
-import { ask, toast } from '@/lib/ui';
-import { OPT } from '@/lib/siswa-config';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db, fetchAll } from '@/services/supabase';
+import { ask, toast } from '@/services/ui-events';
+import { OPT } from '@/lib/student-config';
 
 const SUBJECTS = [
   'Matematika',

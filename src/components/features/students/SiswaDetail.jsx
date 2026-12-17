@@ -1,12 +1,12 @@
 'use client';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db } from '@/lib/supabase';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db } from '@/services/supabase';
 import { TABLE } from '@/lib/constants';
-import { fmtDate, fmtPhone, kelasOf, rupiah, tel } from '@/lib/format';
-import { FEES } from '@/lib/siswa-config';
-import { plansOf, planText } from '@/lib/siswa-helpers';
-import { ask, toast } from '@/lib/ui';
+import { fmtDate, fmtPhone, kelasOf, rupiah, tel } from '@/utils/format';
+import { FEES } from '@/lib/student-config';
+import { plansOf, planText } from '@/utils/student-helpers';
+import { ask, toast } from '@/services/ui-events';
 
 const Item = ({ l, v, w, children }) => {
   const content = children !== undefined ? children : v == null || String(v).trim() === '' ? null : String(v);

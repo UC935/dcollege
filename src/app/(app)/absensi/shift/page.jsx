@@ -1,4 +1,4 @@
-import ShiftPage from '@/components/absensi/ShiftPage';
+import ShiftPage from '@/components/features/attendance/ShiftPage';
 
 export const metadata = { title: 'Shift Absensi' };
 

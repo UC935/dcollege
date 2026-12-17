@@ -1,11 +1,11 @@
 /* Ekspor & impor Excel halaman Pelajar (port dari siswa-excel.js).
    Pustaka SheetJS dimuat HANYA saat dibutuhkan (Unduh, Impor, Template) lewat import() dinamis,
    sehingga tidak membebani bundel halaman lain. */
-import { KELAS } from './constants';
-import { digits, fmtDate, kelasOf, norm, num, tel } from './format';
-import { FEES, OPT, TEXT, XCOLS } from './siswa-config';
-import { insta, plansOf, planText } from './siswa-helpers';
-import { toast } from './ui';
+import { KELAS } from '@/lib/constants';
+import { digits, fmtDate, kelasOf, norm, num, tel } from '@/utils/format';
+import { FEES, OPT, TEXT, XCOLS } from '@/lib/student-config';
+import { insta, plansOf, planText } from '@/utils/student-helpers';
+import { toast } from '@/services/ui-events';
 
 let cached = null;
 export async function loadXLSX() {

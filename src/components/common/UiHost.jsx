@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Modal from './Modal';
-import { subscribe } from '@/lib/ui';
+import Modal from '@/components/ui/Modal';
+import { subscribe } from '@/services/ui-events';
 
 /* Menampilkan toast dan dialog konfirmasi yang dipicu toast()/ask() dari lib/ui.js */
 export default function UiHost() {

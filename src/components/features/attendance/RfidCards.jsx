@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
-import { db, fetchAll } from '@/lib/supabase';
-import { ROLE_LABEL } from '@/lib/attendance';
-import { ask, toast } from '@/lib/ui';
-import Modal from '../Modal';
+import Icon from '@/components/ui/Icon';
+import { db, fetchAll } from '@/services/supabase';
+import { ROLE_LABEL } from '@/services/attendance';
+import { ask, toast } from '@/services/ui-events';
+import Modal from '@/components/ui/Modal';
 
 function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();

@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { db } from '@/lib/supabase';
-import { ask, toast } from '@/lib/ui';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { db } from '@/services/supabase';
+import { ask, toast } from '@/services/ui-events';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 

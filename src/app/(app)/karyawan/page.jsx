@@ -1,4 +1,4 @@
-import PeoplePage from '@/components/data/PeoplePage';
+import PeoplePage from '@/components/features/people/PeoplePage';
 
 export const metadata = { title: 'Karyawan' };
 

@@ -1,12 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import Icon from './Icon';
-import { db, fetchAll } from '@/lib/supabase';
+import Icon from '@/components/ui/Icon';
+import { db, fetchAll } from '@/services/supabase';
 import { KELAS, NAV, TABLE } from '@/lib/constants';
-import { fmtDate, kelasOf, rupiah } from '@/lib/format';
-import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/ui';
+import { fmtDate, kelasOf, rupiah } from '@/utils/format';
+import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/services/attendance';
+import { toast } from '@/services/ui-events';
 
 const ym = d => d.getFullYear() * 12 + d.getMonth();
 const countBy = (list, fn) =>

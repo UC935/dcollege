@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
-import { FD, IDS, emptyFilters, optsOf } from '@/lib/siswa-filters';
+import Icon from '@/components/ui/Icon';
+import Modal from '@/components/ui/Modal';
+import { FD, IDS, emptyFilters, optsOf } from '@/utils/student-filters';
 
 function Section({ id, filters, all, onToggle }) {
   const d = FD[id];
